@@ -396,6 +396,10 @@ export default {
                 // The join writes the full buffer of the server again. An
                 // empty terminal then shows the text one time only.
                 this.terminal.reset();
+                // The reset cleared the typed text from the screen, so it
+                // must not be sent with the next Enter either
+                this.terminalInputBuffer = "";
+                this.cursorPosition = 0;
                 this.joinServerTerminal();
                 // The server dropped the size of the old socket
                 this.resendSize();

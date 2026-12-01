@@ -400,8 +400,8 @@ export class Terminal {
     }
 
     /**
-     * Remove a client from every terminal. Called on socket disconnect so an
-     * interactive terminal can close when its last client leaves.
+     * Remove a client from every terminal. Called on socket disconnect, so
+     * no output goes to a closed socket.
      * @param socket The client
      */
     public static leaveAll(socket : DockgeSocket) {
@@ -414,44 +414,12 @@ export class Terminal {
 }
 
 /**
- * Interactive terminal
- * Mainly used for container exec
+ * A shell the user types into. Like Dockge, it keeps running when its last
+ * client leaves, so a long command finishes, and the next visit joins it.
  */
 export class InteractiveTerminal extends Terminal {
-    /** Delay from last client disconnect to shell close, to survive brief network drops. */
-    public static readonly CLOSE_DELAY = 10 * 1000;
-
-    /** Close delay for this terminal, in milliseconds */
-    protected closeDelay = InteractiveTerminal.CLOSE_DELAY;
-
-    protected closeTimer? : NodeJS.Timeout;
-
     public write(input : string) {
         this.ptyProcess?.write(input);
-    }
-
-    public join(socket : DockgeSocket) {
-        clearTimeout(this.closeTimer);
-        this.closeTimer = undefined;
-        super.join(socket);
-    }
-
-    /**
-     * Remove a client, and close the shell shortly after the last one leaves.
-     * Otherwise the shell stayed open for the next session, which then could
-     * not start a new one.
-     * @param socket The client
-     */
-    public leave(socket : DockgeSocket) {
-        super.leave(socket);
-        if (Object.keys(this.socketList).length === 0 && !this.closeTimer) {
-            this.closeTimer = setTimeout(() => {
-                this.closeTimer = undefined;
-                if (Object.keys(this.socketList).length === 0) {
-                    this.close();
-                }
-            }, this.closeDelay);
-        }
     }
 
     /**
@@ -461,8 +429,6 @@ export class InteractiveTerminal extends Terminal {
     close() {
         clearInterval(this.keepAliveInterval);
         clearInterval(this.kickDisconnectedClientsInterval);
-        clearTimeout(this.closeTimer);
-        this.closeTimer = undefined;
 
         // Leave the map now so a join during shutdown starts a new shell
         if (Terminal.terminalMap.get(this.name) === this) {
@@ -520,8 +486,6 @@ export class MainTerminal extends InteractiveTerminal {
             shell = "bash";
         }
         super(server, name, shell, [], server.stacksDir);
-        // A page reload or brief network drop must not kill a host shell command
-        this.closeDelay = 60 * 1000;
     }
 
     public write(input : string) {
