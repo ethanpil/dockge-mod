@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+### Added
+
+- Network details on the Resources page: subnet, gateway, the containers on each network with their IP addresses, and the stacks that use it. ([97aa1a8])
+- A network map that shows which stacks share each network. ([97aa1a8])
+- A shared proxy network setting: new stacks join that network as an external network. ([97aa1a8])
+
 ## [1.5.0-mod-2026-12-01] - 2026-12-01
 
 ### Security
@@ -189,3 +195,4 @@ First release. Differences from Dockge:
 [926c445]: https://github.com/ethanpil/dockge-mod/commit/926c445
 [93a9406]: https://github.com/ethanpil/dockge-mod/commit/93a9406
 [391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
+[97aa1a8]: https://github.com/ethanpil/dockge-mod/commit/97aa1a8
