@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+### Security
+
+- Git runs as the user who owns a stack's checkout, also for **Pull & Redeploy**, so that user's git config can no longer run commands as root. Git does not run where `.git` is a symlink. ([de815c2])
+
+### Changed
+
+- The console and container shells keep running after the last tab closes, as in Dockge; the next visit joins them. ([2c9d193])
+
+### Fixed
+
+- Prune removed volumes and images that a stopped stack still needs: images from override files, and stacks whose names compose changes, such as `_db`. External networks of stopped stacks are kept too. ([e86eaff])
+- **Prune untagged** kept images that lost their tag to a newer pull. ([e86eaff])
+- A refused override file left the compose and `.env` files changed, and a dangling symlink was written through. ([a643dde])
+- SSH git remotes failed: the image had no ssh client, and `core.sshCommand` was ignored. ([de815c2])
+- Text typed in the console before a reconnect was sent with the next command. ([2c9d193])
+- The unsaved-changes dialog could block all navigation after two presses of Escape. ([926c445])
+- Text typed during a deploy or save looked saved and could be lost. ([926c445])
+- Stacks on Dockge agents had no port links, and upstream master agents had no per-service actions. ([93a9406])
+- A Dockge 1.5.0 server kept showing old container states of a dockge-mod agent after an error. ([93a9406])
+- The update badge stayed after a pull when a check had failed before it. ([391b4c6])
+
 ## [1.5.0-mod-2026-10-01] - 2026-10-01
 
 ### Changed
@@ -136,7 +157,8 @@ First release. Differences from Dockge:
 
 - The check for a new Dockge version on GitHub.
 
-[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-09-30-4...HEAD
+[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-10-01...HEAD
+[1.5.0-mod-2026-10-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-10-01
 [1.5.0-mod-2026-09-30-4]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-09-30-4
 [1.5.0-mod-2026-09-30-3]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-09-30-3
 [1.5.0-mod-2026-09-30-2]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-09-30-2
@@ -157,3 +179,10 @@ First release. Differences from Dockge:
 [98cb6c2]: https://github.com/ethanpil/dockge-mod/commit/98cb6c2
 [bc22502]: https://github.com/ethanpil/dockge-mod/commit/bc22502
 [d37663b]: https://github.com/ethanpil/dockge-mod/commit/d37663b
+[de815c2]: https://github.com/ethanpil/dockge-mod/commit/de815c2
+[e86eaff]: https://github.com/ethanpil/dockge-mod/commit/e86eaff
+[a643dde]: https://github.com/ethanpil/dockge-mod/commit/a643dde
+[2c9d193]: https://github.com/ethanpil/dockge-mod/commit/2c9d193
+[926c445]: https://github.com/ethanpil/dockge-mod/commit/926c445
+[93a9406]: https://github.com/ethanpil/dockge-mod/commit/93a9406
+[391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
