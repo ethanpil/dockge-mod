@@ -38,6 +38,7 @@ function protectedResources(over : { projects ?: string[], images ?: string[], r
         projects: new Set(over.projects ?? []),
         images: new Set(over.images ?? []),
         repositories: new Set(over.repositories ?? []),
+        networks: new Set<string>(),
     };
 }
 
@@ -248,6 +249,11 @@ describe("selectNetworkCandidates", () => {
         expect(plan.candidates.map((c) => c.name)).not.toContain("manual-net");
     });
 
+    it("keeps an external network that a stopped stack of this server names", () => {
+        const plan = selectNetworkCandidates(rows, inUse(), new Set(), new Set([ "manual-net" ]));
+        expect(plan.candidates.map((c) => c.name)).not.toContain("manual-net");
+    });
+
     it("removes a network that no container and no stack of this server uses", () => {
         const plan = selectNetworkCandidates(rows, inUse(), new Set([ "web" ]));
         expect(plan.candidates.map((c) => c.name)).toEqual([ "other_default", "manual-net" ]);
@@ -282,17 +288,18 @@ describe("selectImageCandidates", () => {
             Size: "40MB" },
     ];
 
-    it("removes only the images without a repository and without a tag", () => {
+    it("removes only the images without a tag", () => {
+        // Like docker's dangling prune, also an image that kept its
+        // repository but lost its tag to a newer pull
         const plan = selectImageCandidates(rows, inUse(), protectedResources(), true);
-        expect(plan.candidates.map((c) => c.name)).toEqual([ "<none>:<none>" ]);
-        expect(plan.kept).toBe(5);
+        expect(plan.candidates.map((c) => c.name)).toEqual([ "<none>:<none>", "ghcr.io/org/pinned:<none>" ]);
+        expect(plan.kept).toBe(4);
     });
 
-    it("keeps an image that a pull with a digest brought in", () => {
-        // Such an image has a repository and no tag. Docker does not
-        // call it dangling, thus this server must not remove it.
-        const plan = selectImageCandidates(rows, inUse(), protectedResources(), true);
-        expect(plan.candidates.map((c) => c.name)).not.toContain("ghcr.io/org/pinned:<none>");
+    it("keeps an untagged image that a compose file names with a digest", () => {
+        const resources = protectedResources({ repositories: [ "ghcr.io/org/pinned" ] });
+        const plan = selectImageCandidates(rows, inUse(), resources, true);
+        expect(plan.candidates.map((c) => c.name)).toEqual([ "<none>:<none>" ]);
     });
 
     it("keeps an image that a compose file names with a digest", () => {

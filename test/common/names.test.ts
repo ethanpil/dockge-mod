@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isComposeServiceName, isShellName } from "../../common/util-common";
+import { isComposeServiceName, isShellName, normalizeProjectName } from "../../common/util-common";
 
 describe("isComposeServiceName", () => {
     it.each([
@@ -33,5 +33,17 @@ describe("isShellName", () => {
         [ "bash;id", false ],
     ])("%j is %s", (shell, ok) => {
         expect(isShellName(shell)).toBe(ok);
+    });
+});
+
+describe("normalizeProjectName", () => {
+    it.each([
+        [ "web", "web" ],
+        [ "My.App", "myapp" ],
+        [ "_db", "db" ],
+        [ "-_x-1", "x-1" ],
+        [ " Name ", "name" ],
+    ])("%j is %j", (name, project) => {
+        expect(normalizeProjectName(name)).toBe(project);
     });
 });

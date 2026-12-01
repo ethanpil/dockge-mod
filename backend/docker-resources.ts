@@ -48,6 +48,8 @@ export interface ProtectedResources {
     images : Set<string>;
     /** Repositories to keep regardless of tag: digest-pinned and built images have no tag to compare. */
     repositories : Set<string>;
+    /** External networks named in those stacks' compose files */
+    networks : Set<string>;
 }
 
 /**
@@ -153,8 +155,9 @@ export function shortImageId(id : unknown) : string {
 }
 
 /**
- * True when the image is dangling. Same test as docker: repository and tag are
- * both empty. An image with a repository but no tag was pulled by digest.
+ * True when the image has no name at all: repository and tag are both empty.
+ * An image with a repository but no tag was pulled by digest, or lost its tag
+ * to a newer pull.
  * @param repository The repository of the row
  * @param tag The tag of the row
  * @returns True when the image has no name
@@ -306,13 +309,15 @@ export function selectVolumeCandidates(rows : Record<string, unknown>[], used : 
 
 /**
  * Networks a prune can remove. Kept: networks of any container (also stopped),
- * networks of this server's stacks (also when not running), and built-in networks.
+ * networks of this server's stacks (also when not running), external networks
+ * that those stacks name, and built-in networks.
  * @param rows The networks of docker
  * @param used The resources that a container uses
  * @param projects The compose projects of this server
+ * @param external The external networks of this server's stacks
  * @returns The candidates and the count kept
  */
-export function selectNetworkCandidates(rows : Record<string, unknown>[], used : ResourcesInUse, projects : Set<string>) : PrunePlan {
+export function selectNetworkCandidates(rows : Record<string, unknown>[], used : ResourcesInUse, projects : Set<string>, external : Set<string> = new Set()) : PrunePlan {
     const candidates : PruneCandidate[] = [];
     let kept = 0;
 
@@ -325,6 +330,7 @@ export function selectNetworkCandidates(rows : Record<string, unknown>[], used :
         const project = labelValue(row.Labels, PROJECT_LABEL);
         const keep = PREDEFINED_NETWORKS.has(name)
             || used.networks.has(name)
+            || external.has(name)
             || (project !== null && projects.has(project));
 
         if (keep) {
@@ -382,7 +388,9 @@ export function selectImageCandidates(rows : Record<string, unknown>[], used : R
 
         let keep = used.images.has(id);
 
-        if (!keep && danglingOnly && !dangling) {
+        // Like docker's dangling prune: any image without a tag, also one
+        // that kept its repository (a leftover of an update pull)
+        if (!keep && danglingOnly && !noTag) {
             keep = true;
         }
 
@@ -671,7 +679,7 @@ export class DockerResources {
             return selectVolumeCandidates(rows, scan.used, resources.projects, owners);
         }
         if (kind === "networks") {
-            return selectNetworkCandidates(await DockerResources.list("networks"), scan.used, resources.projects);
+            return selectNetworkCandidates(await DockerResources.list("networks"), scan.used, resources.projects, resources.networks);
         }
         return selectImageCandidates(await DockerResources.list("images"), scan.used, resources, kind === "images");
     }

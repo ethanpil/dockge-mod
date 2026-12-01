@@ -66,6 +66,7 @@ async function protectedResources(server : DockgeServer) : Promise<ProtectedReso
     const projects = new Set<string>();
     const images = new Set<string>();
     const repositories = new Set<string>();
+    const networks = new Set<string>();
 
     // Read from disk, not the cache, so compose files changed outside this server are still protected
     const stackList = await Stack.getStackList(server, false);
@@ -93,12 +94,16 @@ async function protectedResources(server : DockgeServer) : Promise<ProtectedReso
         for (const image of info.buildImages) {
             repositories.add(normalizeRepository(image));
         }
+        for (const network of info.externalNetworks) {
+            networks.add(network);
+        }
     }
 
     return {
         projects,
         images,
         repositories,
+        networks,
     };
 }
 

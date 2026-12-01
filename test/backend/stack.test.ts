@@ -136,3 +136,54 @@ describe("Stack.validate", () => {
         expect(() => stack.validate()).toThrow(ValidationError);
     });
 });
+
+describe("Stack.composeInfo", () => {
+    const BASE = [ "services:", "  web:", "    image: nginx", "" ].join("\n");
+    let stacksDir : string;
+    let server : DockgeServer;
+
+    beforeEach(() => {
+        stacksDir = fs.mkdtempSync(path.join(os.tmpdir(), "dockge-test-"));
+        fs.mkdirSync(path.join(stacksDir, "_db"));
+        server = fakeServer(stacksDir);
+    });
+
+    afterEach(() => {
+        fs.rmSync(stacksDir, {
+            recursive: true,
+            force: true,
+        });
+    });
+
+    it("uses the project name that docker derives", () => {
+        fs.writeFileSync(path.join(stacksDir, "_db", "compose.yaml"), BASE);
+        const info = new Stack(server, "_db").composeInfo;
+        expect(info.ok).toBe(true);
+        expect(info.projectNames).toEqual([ "db" ]);
+    });
+
+    it("reads the images and external networks of the override file too", () => {
+        fs.writeFileSync(path.join(stacksDir, "_db", "compose.yaml"), BASE);
+        fs.writeFileSync(path.join(stacksDir, "_db", "compose.override.yaml"), [
+            "services:",
+            "  web:",
+            "    image: registry.local/app:custom",
+            "networks:",
+            "  proxy:",
+            "    external: true",
+            "  named:",
+            "    external: true",
+            "    name: shared-net",
+            "",
+        ].join("\n"));
+        const info = new Stack(server, "_db").composeInfo;
+        expect(info.images).toEqual([ "nginx", "registry.local/app:custom" ]);
+        expect(info.externalNetworks).toEqual([ "proxy", "shared-net" ]);
+    });
+
+    it("is not ok when the compose file cannot be read", () => {
+        // A directory in place of the file makes the read fail
+        fs.mkdirSync(path.join(stacksDir, "_db", "compose.yaml"));
+        expect(new Stack(server, "_db").composeInfo.ok).toBe(false);
+    });
+});

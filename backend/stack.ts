@@ -16,6 +16,7 @@ import {
     envsubstYAML,
     EXITED, getCombinedTerminalName, getServiceLogsTerminalName,
     getComposeTerminalName, getContainerExecTerminalName,
+    normalizeProjectName,
     RUNNING, TERMINAL_ROWS,
     UNKNOWN
 } from "../common/util-common";
@@ -40,6 +41,8 @@ export interface ComposeInfo {
     projectNames : string[];
     /** Image names that a build of this stack produces */
     buildImages : string[];
+    /** Names of the external networks of this stack */
+    externalNetworks : string[];
 }
 
 export class Stack {
@@ -360,11 +363,12 @@ export class Stack {
     protected _composeInfo? : ComposeInfo;
 
     /**
-     * Images and project names from the compose file, with .env variables
-     * substituted.
+     * Images, project names, and external networks from the compose file and
+     * its override file, with .env variables substituted. Docker merges the
+     * override file on every deploy, so its images count too.
      *
-     * Callers that remove resources must check ok: a broken compose file
-     * gives empty lists, which protect nothing.
+     * Callers that remove resources must check ok: a broken or unreadable
+     * compose file gives empty lists, which protect nothing.
      */
     get composeInfo() : ComposeInfo {
         if (this._composeInfo !== undefined) {
@@ -376,6 +380,7 @@ export class Stack {
             images: [],
             projectNames: [],
             buildImages: [],
+            externalNetworks: [],
         };
         this._composeInfo = info;
 
@@ -390,32 +395,67 @@ export class Stack {
                 ...env,
                 ...dotenv.parse(this.composeENV),
             };
-            const doc = yaml.parse(envsubstYAML(this.composeYAML, env));
+
+            // Read the files here: the getters turn a read error into an
+            // empty file, which would protect nothing
+            const composeText = this._composeYAML ?? fs.readFileSync(path.join(this.path, this._composeFileName), "utf-8");
+            let overrideText : string | null = typeof this._composeOverrideYAML === "string" ? this._composeOverrideYAML : null;
+            if (this._composeOverrideYAML === undefined) {
+                try {
+                    overrideText = fs.readFileSync(path.join(this.path, this.composeOverrideFileName), "utf-8");
+                } catch (e) {
+                    if ((e as NodeJS.ErrnoException)?.code !== "ENOENT") {
+                        throw e;
+                    }
+                }
+            }
+            const docs = [ yaml.parse(envsubstYAML(composeText, env)) ];
+            if (overrideText !== null) {
+                docs.push(yaml.parse(envsubstYAML(overrideText, env)));
+            }
 
             // Docker names the project after the directory, unless the
-            // compose file or .env overrides it. Names are lowercased.
-            const projects = new Set<string>([ this.name.toLowerCase() ]);
-            if (typeof doc?.name === "string" && doc.name.trim() !== "") {
-                projects.add(doc.name.trim().toLowerCase());
+            // compose file or .env overrides it
+            const projects = new Set<string>([ normalizeProjectName(this.name) ]);
+            for (const doc of docs) {
+                if (typeof doc?.name === "string" && doc.name.trim() !== "") {
+                    projects.add(normalizeProjectName(doc.name));
+                }
             }
             if (typeof env.COMPOSE_PROJECT_NAME === "string" && env.COMPOSE_PROJECT_NAME.trim() !== "") {
-                projects.add(env.COMPOSE_PROJECT_NAME.trim().toLowerCase());
+                projects.add(normalizeProjectName(env.COMPOSE_PROJECT_NAME));
             }
+            projects.delete("");
             info.projectNames = [ ...projects ];
 
-            const services = doc?.services;
-            if (services && typeof services === "object") {
-                for (const [ serviceName, service ] of Object.entries(services) as [ string, { image? : unknown, build? : unknown } | null ][]) {
-                    if (service && typeof service.image === "string" && service.image.trim() !== "") {
-                        info.images.push(service.image.trim());
-                        continue;
-                    }
-                    // Docker names a built image "<project>-<service>"
-                    if (service && service.build !== undefined && service.build !== null) {
-                        for (const project of info.projectNames) {
-                            info.buildImages.push(project + "-" + serviceName);
-                            info.buildImages.push(project + "_" + serviceName);
+            for (const doc of docs) {
+                const services = doc?.services;
+                if (services && typeof services === "object") {
+                    for (const [ serviceName, service ] of Object.entries(services) as [ string, { image? : unknown, build? : unknown } | null ][]) {
+                        if (service && typeof service.image === "string" && service.image.trim() !== "") {
+                            info.images.push(service.image.trim());
                         }
+                        // Docker names a built image "<project>-<service>"
+                        if (service && service.build !== undefined && service.build !== null) {
+                            for (const project of info.projectNames) {
+                                info.buildImages.push(project + "-" + serviceName);
+                                info.buildImages.push(project + "_" + serviceName);
+                            }
+                        }
+                    }
+                }
+
+                const networks = doc?.networks;
+                if (networks && typeof networks === "object") {
+                    for (const [ key, network ] of Object.entries(networks) as [ string, { external? : unknown, name? : unknown } | null ][]) {
+                        const external = network?.external;
+                        if (!external) {
+                            continue;
+                        }
+                        // The old form is external: { name: ... }
+                        const legacyName = typeof external === "object" ? (external as { name? : unknown }).name : undefined;
+                        const name = typeof network?.name === "string" ? network.name : typeof legacyName === "string" ? legacyName : key;
+                        info.externalNetworks.push(name);
                     }
                 }
             }
