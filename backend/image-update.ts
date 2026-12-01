@@ -577,6 +577,13 @@ export class ImageUpdateChecker {
             log.debug("imageUpdate", image + ": " + result.error);
         }
 
+        // A kept update needs its digests too: afterPull finds the row by
+        // the remote digest, so a pull could not clear the badge otherwise
+        if (result.error !== null && result.updateAvailable && previous?.updateAvailable) {
+            result.remoteDigest ??= previous.remoteDigest;
+            result.localDigest ??= previous.localDigest;
+        }
+
         if (result.error === null) {
             // Success resets the backoff
             result.failures = 0;
