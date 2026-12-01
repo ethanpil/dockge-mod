@@ -36,6 +36,8 @@ export class Terminal {
     protected args : string | string[];
     protected cwd : string;
     protected env? : NodeJS.ProcessEnv;
+    // Run as another user, with only env instead of the server environment
+    protected user? : { uid : number, gid : number };
     protected callback? : (exitCode : number) => void;
 
     protected _rows : number = TERMINAL_ROWS;
@@ -142,10 +144,12 @@ export class Terminal {
                 cwd: this.cwd,
                 // Merge extra variables into the server environment. Without
                 // them, the child inherits the server environment as before.
-                env: this.env ? {
+                env: this.user ? this.env : this.env ? {
                     ...process.env,
                     ...this.env,
                 } : undefined,
+                uid: this.user?.uid,
+                gid: this.user?.gid,
                 // The instance size, not the global default — joinCombinedTerminal
                 // and client size hints set _cols before start() runs.
                 cols: this.cols,
@@ -335,7 +339,11 @@ export class Terminal {
         return terminal;
     }
 
-    public static exec(server : DockgeServer, socket : DockgeSocket | undefined, terminalName : string, file : string, args : string | string[], cwd : string, env? : NodeJS.ProcessEnv) : Promise<number> {
+    /**
+     * Run a command in a progress terminal and resolve with its exit code.
+     * @param user Run as this user. env then replaces the server environment.
+     */
+    public static exec(server : DockgeServer, socket : DockgeSocket | undefined, terminalName : string, file : string, args : string | string[], cwd : string, env? : NodeJS.ProcessEnv, user? : { uid : number, gid : number }) : Promise<number> {
         return new Promise((resolve, reject) => {
             // check if terminal exists
             if (Terminal.terminalMap.has(terminalName)) {
@@ -344,6 +352,7 @@ export class Terminal {
             }
 
             let terminal = new Terminal(server, terminalName, file, args, cwd, env);
+            terminal.user = user;
             terminal.rows = PROGRESS_TERMINAL_ROWS;
 
             if (socket) {

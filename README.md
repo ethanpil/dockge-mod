@@ -132,7 +132,9 @@ Put local changes in an override file when the base compose file comes from some
 
 If a stack directory is a git checkout, the stack shows its branch (or commit, when detached) and a dot for uncommitted changes to tracked files. **Pull & Redeploy** runs `git pull` and then deploys.
 
-For a private repository over SSH, mount a key and a `known_hosts` file, for example `- /root/.ssh:/root/.ssh:ro`. Git runs with `ssh -o BatchMode=yes`, so it fails instead of prompting. Set `GIT_SSH_COMMAND` to override this.
+For a private repository over SSH, mount a key and a `known_hosts` file, for example `- /root/.ssh:/root/.ssh:ro`. Git runs with `ssh -o BatchMode=yes`, so it fails instead of prompting. Set `GIT_SSH_COMMAND`, or `core.sshCommand` in the repository, to override this.
+
+Git runs as the user who owns the stack directory, `.git`, or `.git/config`, so the repository's config cannot run commands as root. When that user is not root, it needs its own access to the remote: for example a deploy key it can read, chosen with `git config core.sshCommand "ssh -i /path/to/key -o UserKnownHostsFile=/path/to/known_hosts"`, or credentials in the remote URL. Its home directory is a private folder in `/tmp`. Git does not run in a stack whose `.git` or `.git/config` is a symlink.
 
 ### Image update checks
 
