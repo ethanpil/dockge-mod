@@ -807,11 +807,7 @@ export default {
         },
 
         url() {
-            if (this.stack.endpoint) {
-                return `/compose/${this.stack.name}/${this.stack.endpoint}`;
-            } else {
-                return `/compose/${this.stack.name}`;
-            }
+            return this.stackUrl(this.stack);
         },
     },
     watch: {
@@ -1369,8 +1365,12 @@ export default {
 
                 if (res.ok) {
                     this.applySavedState(sent);
-                    this.isEditMode = false;
-                    this.$router.push(this.url);
+                    // Text typed after the send is not saved: stay in edit
+                    // mode, where the dirty mark shows it
+                    if (!this.isDirty) {
+                        this.isEditMode = false;
+                        this.$router.push(this.stackUrl(sent));
+                    }
                 }
             };
 
@@ -1429,9 +1429,10 @@ export default {
          * @returns {Promise<void>}
          */
         async saveStackAndExit() {
-            if (await this.saveStack() && !this.pageGone) {
+            const sent = this.currentEditState();
+            if (await this.saveStack() && !this.pageGone && !this.isDirty) {
                 this.isEditMode = false;
-                this.$router.push(this.url);
+                this.$router.push(this.stackUrl(sent));
             }
         },
 
@@ -1697,6 +1698,19 @@ export default {
             await this.$nextTick();
             await this.$nextTick();
             this.editSnapshot = this.currentEditState();
+        },
+
+        /**
+         * The page of the stack in a state or the stack object.
+         * @param {object} state an object with name and endpoint
+         * @returns {string} the route
+         */
+        stackUrl(state) {
+            if (state.endpoint) {
+                return `/compose/${state.name}/${state.endpoint}`;
+            } else {
+                return `/compose/${state.name}`;
+            }
         },
 
         /**

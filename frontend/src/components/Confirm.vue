@@ -171,6 +171,11 @@ export default {
          * @returns {void}
          */
         hide() {
+            // A closed dialog sends no hidden event to clear the flag, which
+            // would then swallow the next dismissal
+            if (!this.isOpen) {
+                return;
+            }
             this.answered = true;
             this.modal?.hide();
         },
