@@ -662,6 +662,24 @@ export class Stack {
             }
         }
 
+        // Check the override path before anything is written, so a refused
+        // save changes no file. lstat also sees a dangling symlink, which
+        // existsSync misses and writeFileSync would follow.
+        const overridePath = path.join(dir, this.composeOverrideFileName);
+        if (this._composeOverrideYAML !== undefined) {
+            let overrideStat : fs.Stats | null = null;
+            try {
+                overrideStat = fs.lstatSync(overridePath);
+            } catch (e) {
+                if ((e as NodeJS.ErrnoException)?.code !== "ENOENT") {
+                    throw e;
+                }
+            }
+            if (overrideStat && !overrideStat.isFile()) {
+                throw new ValidationError("The override file is not a usual file. Examine the stack directory.");
+            }
+        }
+
         // Write or overwrite the compose.yaml
         const composePath = path.join(dir, this._composeFileName);
         fs.writeFileSync(composePath, this.composeYAML);
@@ -676,13 +694,6 @@ export class Stack {
 
         // Write or remove the override file. Undefined means leave it alone.
         if (this._composeOverrideYAML !== undefined) {
-            const overridePath = path.join(dir, this.composeOverrideFileName);
-
-            // Do not write through or delete a symlink or directory
-            if (fs.existsSync(overridePath) && !fs.lstatSync(overridePath).isFile()) {
-                throw new ValidationError("The override file is not a usual file. Examine the stack directory.");
-            }
-
             if (this.hasOverrideContent()) {
                 fs.writeFileSync(overridePath, this._composeOverrideYAML as string);
                 writtenFiles.push(overridePath);
