@@ -2,6 +2,7 @@ A primary goal of this project is to keep drop-in compatibility with Dockge: the
 
 - New state goes in `mod_*` tables through `backend/migrations-mod/` (ledger `mod_knex_migrations`). Never change Dockge tables, the Dockge migration ledger, or the argument order and answer shape of an existing socket event. New socket fields and events only add data.
 - `test/backend/database-dockge-150.test.ts` covers a database created by Dockge 1.5.0.
+- Where 1.5.0 and upstream master disagree, 1.5.0 wins. The one known case is the `serviceStatusList` answer: 1.5.0 expects a string per service, master an array. dockge-mod sends the 1.5.0 shape plus `containerList`, so an upstream-master primary cannot show the containers of a dockge-mod agent. The README states this.
 
 Write README files, commit messages, changelogs, documentation, and comments in plain, succinct, clear English.
 
