@@ -220,7 +220,8 @@ export default {
                 if (Array.isArray(instances) && instances.length > 0) {
                     for (const [ i, instance ] of instances.entries()) {
                         const stat = this.dockerStats?.[instance.name] ?? null;
-                        const ports = formatPorts(instance.ports);
+                        // A Dockge agent sends no ports; use the compose file then, as Dockge does
+                        const ports = instance.ports !== undefined ? formatPorts(instance.ports) : this.composePorts(service);
                         rows.push({
                             key: `${service}#${i}`,
                             service,
@@ -251,7 +252,7 @@ export default {
                         color: "secondary",
                         uptime: null,
                         ip: "",
-                        portLinks: [],
+                        portLinks: this.portLinks(this.composePorts(service)),
                         stat: null,
                         memUsed: "",
                         memPerc: "",
@@ -316,6 +317,23 @@ export default {
                 in: parts[0] || "—",
                 out: parts[1] || "—",
             };
+        },
+
+        /**
+         * The short-syntax ports of a service in the compose file, in the
+         * same form as the ports column.
+         * @param {string} service the service name
+         * @returns {string} ports joined with ", "
+         */
+        composePorts(service) {
+            const ports = this.envsubstServices?.[service]?.ports;
+            if (!Array.isArray(ports)) {
+                return "";
+            }
+            return ports
+                .filter((port) => typeof port === "string" || typeof port === "number")
+                .map((port) => String(port))
+                .join(", ");
         },
 
         /**

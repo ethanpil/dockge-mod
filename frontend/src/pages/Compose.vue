@@ -130,7 +130,7 @@
                         :endpoint="endpoint"
                         :processing="processing"
                         :show-logs="modFeatures"
-                        :service-actions="modFeatures"
+                        :service-actions="modFeatures || statusHasServiceActions"
                         @start-service="startService"
                         @stop-service="stopService"
                         @restart-service="restartService"
@@ -593,6 +593,9 @@ export default {
 
     data() {
         return {
+            // True once a status answer shows the upstream master format,
+            // whose agents have the service actions
+            statusHasServiceActions: false,
             jsonConfig: {},
             envsubstJSONConfig: {},
             yamlError: "",
@@ -1061,6 +1064,11 @@ export default {
             this.poll("serviceStatus", "serviceStatusList", [ this.stack.name ], (res) => {
                 if (res.ok) {
                     this.serviceStatusList = res.containerList ?? containerListFromStatus(res.serviceStatusList);
+                    // Dockge 1.5.0 sends a string per service and has no
+                    // service actions; upstream master sends arrays and has them
+                    if (Object.values(res.serviceStatusList ?? {}).some(Array.isArray)) {
+                        this.statusHasServiceActions = true;
+                    }
                 } else if (!res.timeout) {
                     // docker compose ps failed, for example on a compose file
                     // that docker rejects. Old rows would look current.

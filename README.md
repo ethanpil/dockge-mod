@@ -97,7 +97,7 @@ Compatibility with Dockge is the main goal of this project. dockge-mod is based 
 - **Database.** dockge-mod keeps its own data in tables prefixed `mod_`, with a separate migration ledger (`mod_knex_migrations`). It never changes the Dockge tables or the Dockge migration ledger.
 - **Stacks directory.** Same layout. Override files, `.env` files, and `.git` directories are standard Docker Compose and git files that Dockge ignores or leaves alone.
 - **Environment variables.** Same names and defaults. They keep the `DOCKGE_` prefix.
-- **Agents.** A dockge-mod server can manage Dockge agents, and a Dockge server can manage dockge-mod agents.
+- **Agents.** A dockge-mod server can manage Dockge agents, and a Dockge server can manage dockge-mod agents. One exception: a Dockge server built from upstream master after 1.5.0 shows no containers of a dockge-mod agent. Its container status answer has a different format from 1.5.0, and dockge-mod answers in the 1.5.0 format.
 
 ### Going back to Dockge
 

@@ -383,8 +383,17 @@ export class DockerSocketHandler extends AgentSocketHandler {
                     throw new ValidationError("Stack name must be a string");
                 }
 
-                const stack = await Stack.getStack(server, stackName);
-                const containerList = Object.fromEntries(await stack.getServiceStatusList());
+                // Like Dockge 1.5.0, a failure answers ok with empty lists:
+                // older clients ignore an answer that is not ok and would
+                // keep showing old states. The error field is additive.
+                let containerList : Record<string, unknown[]> = {};
+                let error : string | undefined;
+                try {
+                    const stack = await Stack.getStack(server, stackName);
+                    containerList = Object.fromEntries(await stack.getServiceStatusList());
+                } catch (e) {
+                    error = errorMessage(e);
+                }
 
                 // Dockge 1.5.0 expects one status string per service. The
                 // container details go in a separate field.
@@ -397,6 +406,7 @@ export class DockerSocketHandler extends AgentSocketHandler {
                     ok: true,
                     serviceStatusList,
                     containerList,
+                    ...(error !== undefined ? { error } : {}),
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);
