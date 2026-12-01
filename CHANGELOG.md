@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+## [1.5.0-mod-2026-12-01] - 2026-12-01
+
 ### Security
 
 - Git runs as the user who owns a stack's checkout, also for **Pull & Redeploy**, so that user's git config can no longer run commands as root. Git does not run where `.git` is a symlink. ([de815c2])
@@ -157,7 +159,8 @@ First release. Differences from Dockge:
 
 - The check for a new Dockge version on GitHub.
 
-[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-10-01...HEAD
+[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-12-01...HEAD
+[1.5.0-mod-2026-12-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-01
 [1.5.0-mod-2026-10-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-10-01
 [1.5.0-mod-2026-09-30-4]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-09-30-4
 [1.5.0-mod-2026-09-30-3]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-09-30-3
