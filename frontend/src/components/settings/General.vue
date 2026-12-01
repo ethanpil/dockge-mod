@@ -57,6 +57,25 @@
                 <div class="form-text">{{ $t("primaryHostnameNote") }}</div>
             </div>
 
+            <!-- Shared proxy network -->
+            <div class="mb-3">
+                <label class="form-label" for="proxyNetwork">
+                    {{ $t("proxyNetwork") }}
+                </label>
+                <input
+                    id="proxyNetwork"
+                    v-model="settings.proxyNetwork"
+                    class="form-control mono"
+                    list="proxyNetworkList"
+                    :placeholder="$t('proxyNetworkPlaceholder')"
+                    autocomplete="off"
+                />
+                <datalist id="proxyNetworkList">
+                    <option v-for="name in networkList" :key="name" :value="name" />
+                </datalist>
+                <div class="form-text">{{ $t("proxyNetworkNote") }}</div>
+            </div>
+
             <!-- Save Button -->
             <div>
                 <button class="btn btn-primary" type="submit">
@@ -80,6 +99,8 @@ export default {
     data() {
         return {
             timezoneList: timezoneList(),
+            // Networks of this server, as suggestions for the proxy network
+            networkList: [],
         };
     },
 
@@ -98,6 +119,14 @@ export default {
         guessTimezone() {
             return dayjs.tz.guess();
         }
+    },
+
+    mounted() {
+        this.$root.emitAgent("", "getDockerNetworkList", (res) => {
+            if (res?.ok && Array.isArray(res.dockerNetworkList)) {
+                this.networkList = res.dockerNetworkList.filter((name) => ![ "bridge", "host", "none" ].includes(name));
+            }
+        });
     },
 
     methods: {

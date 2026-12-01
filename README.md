@@ -19,7 +19,8 @@ Everything Dockge does, plus:
 - **Image update checks.** The server checks the registries every six hours and marks stacks with newer images.
 - **Notifications** to a webhook, ntfy, or Apprise for new image versions, containers that exit with an error, and unhealthy containers.
 - **Backups of stack files.** Each save and git pull keeps a copy of the compose, `.env`, and override files. The last 20 copies per stack can be restored.
-- **Resources page.** List and remove images, volumes, and networks. Removing unused items shows the exact list first, and keeps everything that belongs to a stack.
+- **Resources page.** List and remove images, volumes, and networks. Removing unused items shows the exact list first, and keeps everything that belongs to a stack. Each network shows its subnet, containers with their IP addresses, and stacks, and a network map shows which stacks share a network.
+- **Shared proxy network.** Name one network in the settings, and new stacks join it as an external network.
 - **Per-service logs, Validate, and Merged config** (`docker compose config`) on the stack page.
 - **`.env` editor** with a row per variable, and a global `.env` for all stacks.
 - **Bulk actions** and a status filter in the stack list.
@@ -169,6 +170,12 @@ The **Resources** page never runs `docker ... prune`. It builds a list first, sh
 - The `bridge`, `host`, and `none` networks.
 
 Images of other programs on the same host can appear in the list. Read it before you confirm. If dockge-mod cannot read a compose file or inspect every container, it refuses to remove anything.
+
+### Networks
+
+On the **Resources** page, click a network to see its subnet and gateway, the containers on it with their IP addresses, and the stacks that use it. A stopped container shows no address, because docker gives it one only when it starts. The **Network map** lists each network that stacks use; networks shared by two or more stacks come first. Both need a dockge-mod agent; a Dockge agent shows the plain list.
+
+**Settings** > **General** > **Shared proxy network** names a network, for example the one of your reverse proxy. The template of a new stack then joins it as an external network. It must exist on the server where the stack runs. The setting is stored in the `mod_setting` table.
 
 ### Host terminal
 

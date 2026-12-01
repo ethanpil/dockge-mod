@@ -25,7 +25,7 @@ import { Settings } from "../settings";
 import fs, { promises as fsAsync } from "fs";
 import path from "path";
 import childProcessAsync from "promisify-child-process";
-import { defaultComposeOverrideTemplate } from "../../common/util-common";
+import { defaultComposeOverrideTemplate, isNetworkName } from "../../common/util-common";
 import { ModSetting } from "../mod-setting";
 import { checkNotification, Notifier } from "../notification";
 
@@ -316,6 +316,7 @@ export class MainSocketHandler extends SocketHandler {
                 }
 
                 data.composeOverrideTemplate = await ModSetting.get(ModSetting.COMPOSE_OVERRIDE_TEMPLATE) ?? defaultComposeOverrideTemplate;
+                data.proxyNetwork = await ModSetting.get(ModSetting.PROXY_NETWORK) ?? "";
 
                 callback({
                     ok: true,
@@ -335,6 +336,12 @@ export class MainSocketHandler extends SocketHandler {
         socket.on("setSettings", async (data, currentPassword, callback) => {
             try {
                 checkLogin(socket);
+
+                // Check before anything is written
+                const proxyNetwork = typeof data.proxyNetwork === "string" ? data.proxyNetwork.trim() : null;
+                if (proxyNetwork && !isNetworkName(proxyNetwork)) {
+                    throw new ValidationError("Invalid network name");
+                }
 
                 // If currently is disabled auth, don't need to check
                 // Disabled Auth + Want to Disable Auth => No Check
@@ -366,6 +373,13 @@ export class MainSocketHandler extends SocketHandler {
                     }
                 }
                 delete data.composeOverrideTemplate;
+
+                // The network that new stacks join. Blank removes it. It goes
+                // in mod_setting, not in Dockge's setting table.
+                if (proxyNetwork !== null) {
+                    await ModSetting.set(ModSetting.PROXY_NETWORK, proxyNetwork);
+                }
+                delete data.proxyNetwork;
 
 
                 await Settings.setSettings("general", data);

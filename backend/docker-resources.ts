@@ -21,6 +21,128 @@ const PROJECT_LABEL = "com.docker.compose.project";
 /** Label that docker puts on a volume it named itself */
 const ANONYMOUS_LABEL = "com.docker.volume.anonymous";
 
+/** Label that docker compose puts on the containers of a service */
+const SERVICE_LABEL = "com.docker.compose.service";
+
+/** A container on a network, for the network details */
+export interface NetworkContainer {
+    name : string;
+    /** Address without the prefix length; "" for a stopped container */
+    ipv4 : string;
+    ipv6 : string;
+    /** Compose project and service, or null for a container of no project */
+    project : string | null;
+    service : string | null;
+    running : boolean;
+}
+
+/** One network with its addresses and containers */
+export interface NetworkInfo {
+    name : string;
+    driver : string;
+    scope : string;
+    internal : boolean;
+    attachable : boolean;
+    /** bridge, host, or none: docker's own networks */
+    builtIn : boolean;
+    subnets : { subnet : string, gateway : string }[];
+    /** Compose project that made the network, or null */
+    project : string | null;
+    containers : NetworkContainer[];
+}
+
+/** One container from `docker ps`, for the network overview */
+export interface ContainerRow {
+    id : string;
+    name : string;
+    project : string | null;
+    service : string | null;
+    running : boolean;
+    networks : string[];
+}
+
+/**
+ * Read the output of `docker ps -a --no-trunc --format json`.
+ * @param output The output
+ * @returns One row per container
+ */
+export function parseContainerRows(output : string) : ContainerRow[] {
+    return parseJSONLines(output).map((row) => ({
+        id: String(row.ID ?? ""),
+        name: String(row.Names ?? ""),
+        project: labelValue(row.Labels, PROJECT_LABEL),
+        service: labelValue(row.Labels, SERVICE_LABEL),
+        running: String(row.State ?? "") === "running",
+        networks: String(row.Networks ?? "").split(",").map((name) => name.trim()).filter(Boolean),
+    }));
+}
+
+/**
+ * Join `docker network inspect` with the containers. A running container
+ * comes with its addresses from the network; a stopped one only by name,
+ * because docker gives it no address until it starts.
+ * @param networks The objects of `docker network inspect`
+ * @param containers The containers of `docker ps -a`
+ * @returns The networks, sorted by name
+ */
+export function buildNetworkOverview(networks : Record<string, unknown>[], containers : ContainerRow[]) : NetworkInfo[] {
+    const byId = new Map(containers.map((container) => [ container.id, container ]));
+    const stripPrefix = (address : unknown) => String(address ?? "").split("/")[0];
+
+    const list = networks.map((network) => {
+        const name = String(network.Name ?? "");
+        const ipam = network.IPAM as { Config? : unknown } | undefined;
+        const config = Array.isArray(ipam?.Config) ? ipam?.Config as Record<string, unknown>[] : [];
+
+        const attached : NetworkContainer[] = [];
+        const seen = new Set<string>();
+        const endpoints = network.Containers && typeof network.Containers === "object" ? network.Containers as Record<string, Record<string, unknown>> : {};
+        for (const [ id, endpoint ] of Object.entries(endpoints)) {
+            const row = byId.get(id);
+            const containerName = row?.name ?? String(endpoint?.Name ?? "");
+            seen.add(containerName);
+            attached.push({
+                name: containerName,
+                ipv4: stripPrefix(endpoint?.IPv4Address),
+                ipv6: stripPrefix(endpoint?.IPv6Address),
+                project: row?.project ?? null,
+                service: row?.service ?? null,
+                running: row?.running ?? true,
+            });
+        }
+        for (const row of containers) {
+            if (row.networks.includes(name) && !seen.has(row.name)) {
+                attached.push({
+                    name: row.name,
+                    ipv4: "",
+                    ipv6: "",
+                    project: row.project,
+                    service: row.service,
+                    running: row.running,
+                });
+            }
+        }
+        attached.sort((a, b) => a.name.localeCompare(b.name));
+
+        return {
+            name,
+            driver: String(network.Driver ?? ""),
+            scope: String(network.Scope ?? ""),
+            internal: network.Internal === true,
+            attachable: network.Attachable === true,
+            builtIn: PREDEFINED_NETWORKS.has(name),
+            subnets: config.map((entry) => ({
+                subnet: String(entry.Subnet ?? ""),
+                gateway: String(entry.Gateway ?? ""),
+            })).filter((entry) => entry.subnet !== ""),
+            project: labelValue(network.Labels, PROJECT_LABEL),
+            containers: attached,
+        };
+    });
+
+    return list.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** One resource that a prune can remove. */
 export interface PruneCandidate {
     /** Argument for the remove command */
@@ -464,6 +586,16 @@ export class DockerResources {
             // One object per line
         }
         return parseJSONLines(text);
+    }
+
+    /**
+     * All networks with their subnets and containers.
+     * @returns The networks
+     */
+    static async networkOverview() : Promise<NetworkInfo[]> {
+        const networks = await DockerResources.list("networks");
+        const ps = await childProcessAsync.spawn("docker", [ "ps", "-a", "--no-trunc", "--format", "json" ], DOCKER_SPAWN_OPTIONS);
+        return buildNetworkOverview(networks, parseContainerRows(ps.stdout?.toString() ?? ""));
     }
 
     /**

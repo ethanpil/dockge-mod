@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+    buildNetworkOverview,
+    parseContainerRows,
     isAnonymousVolume,
     isDanglingImage,
     isDockerResourceName,
@@ -369,5 +371,73 @@ describe("isDockerResourceName", () => {
         [ "a b", false ],
     ])("%j is %s", (name, ok) => {
         expect(isDockerResourceName(name)).toBe(ok);
+    });
+});
+
+describe("buildNetworkOverview", () => {
+    const ps = [
+        JSON.stringify({ ID: "aaa",
+            Names: "proxy-app-1",
+            Labels: "com.docker.compose.project=proxy,com.docker.compose.service=app",
+            State: "running",
+            Networks: "proxy_default" }),
+        JSON.stringify({ ID: "bbb",
+            Names: "web-web-1",
+            Labels: "com.docker.compose.project=web,com.docker.compose.service=web",
+            State: "exited",
+            Networks: "proxy_default,web_default" }),
+    ].join("\n");
+
+    const networks = [
+        { Name: "proxy_default",
+            Driver: "bridge",
+            Scope: "local",
+            Internal: false,
+            Attachable: false,
+            IPAM: { Config: [{ Subnet: "172.19.0.0/16",
+                Gateway: "172.19.0.1" }] },
+            Labels: { "com.docker.compose.project": "proxy" },
+            Containers: { aaa: { Name: "proxy-app-1",
+                IPv4Address: "172.19.0.2/16",
+                IPv6Address: "" } } },
+        { Name: "bridge",
+            Driver: "bridge",
+            Scope: "local",
+            IPAM: { Config: [] },
+            Containers: {} },
+    ];
+
+    it("reads the containers of docker ps", () => {
+        const rows = parseContainerRows(ps);
+        expect(rows[1]).toEqual({ id: "bbb",
+            name: "web-web-1",
+            project: "web",
+            service: "web",
+            running: false,
+            networks: [ "proxy_default", "web_default" ] });
+    });
+
+    it("joins running and stopped containers with their addresses", () => {
+        const overview = buildNetworkOverview(networks, parseContainerRows(ps));
+        expect(overview.map((net) => net.name)).toEqual([ "bridge", "proxy_default" ]);
+        const proxy = overview[1];
+        expect(proxy.subnets).toEqual([{ subnet: "172.19.0.0/16",
+            gateway: "172.19.0.1" }]);
+        expect(proxy.project).toBe("proxy");
+        expect(proxy.containers).toEqual([
+            { name: "proxy-app-1",
+                ipv4: "172.19.0.2",
+                ipv6: "",
+                project: "proxy",
+                service: "app",
+                running: true },
+            { name: "web-web-1",
+                ipv4: "",
+                ipv6: "",
+                project: "web",
+                service: "web",
+                running: false },
+        ]);
+        expect(overview[0].builtIn).toBe(true);
     });
 });

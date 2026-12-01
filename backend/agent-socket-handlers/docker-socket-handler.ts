@@ -762,6 +762,62 @@ export class DockerSocketHandler extends AgentSocketHandler {
             }
         });
 
+        // Networks with their subnets, containers, and the stacks that use
+        // them. A new event, so older clients are not affected.
+        agentSocket.on("getNetworkOverview", async (callback) => {
+            try {
+                checkLogin(socket);
+                const networks = await DockerResources.networkOverview();
+
+                // Compose projects and external networks of this server's stacks
+                const projectStack = new Map<string, string>();
+                const externalUsers = new Map<string, Set<string>>();
+                for (const stack of (await Stack.getStackList(server)).values()) {
+                    if (!stack.isManagedByDockge) {
+                        continue;
+                    }
+                    const info = stack.composeInfo;
+                    for (const project of info.projectNames) {
+                        projectStack.set(project, stack.name);
+                    }
+                    for (const network of info.externalNetworks) {
+                        if (!externalUsers.has(network)) {
+                            externalUsers.set(network, new Set());
+                        }
+                        externalUsers.get(network)?.add(stack.name);
+                    }
+                }
+
+                callbackResult({
+                    ok: true,
+                    networks: networks.map((network) => {
+                        // A project of this server is a stack; any other is
+                        // a compose project started elsewhere
+                        const stacks = new Map<string, boolean>();
+                        const addProject = (project : string | null) => {
+                            if (project) {
+                                const stackName = projectStack.get(project);
+                                stacks.set(stackName ?? project, stackName !== undefined);
+                            }
+                        };
+                        addProject(network.project);
+                        network.containers.forEach((container) => addProject(container.project));
+                        externalUsers.get(network.name)?.forEach((stackName) => stacks.set(stackName, true));
+
+                        return {
+                            ...network,
+                            stacks: [ ...stacks ].map(([ name, managed ]) => ({
+                                name,
+                                managed,
+                            })).sort((a, b) => a.name.localeCompare(b.name)),
+                        };
+                    }),
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
         // getExternalNetworkList
         agentSocket.on("getDockerNetworkList", async (callback) => {
             try {

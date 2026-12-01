@@ -8,6 +8,9 @@ export class ModSetting {
 
     static readonly COMPOSE_OVERRIDE_TEMPLATE = "composeOverrideTemplate";
 
+    /** A network that the template of a new stack joins as external */
+    static readonly PROXY_NETWORK = "proxyNetwork";
+
     /**
      * Read a value.
      * @param key The key

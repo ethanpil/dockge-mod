@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isComposeServiceName, isShellName, normalizeProjectName } from "../../common/util-common";
+import { isComposeServiceName, isNetworkName, isShellName, normalizeProjectName } from "../../common/util-common";
 
 describe("isComposeServiceName", () => {
     it.each([
@@ -45,5 +45,18 @@ describe("normalizeProjectName", () => {
         [ " Name ", "name" ],
     ])("%j is %j", (name, project) => {
         expect(normalizeProjectName(name)).toBe(project);
+    });
+});
+
+describe("isNetworkName", () => {
+    it.each([
+        [ "nginx-proxy-manager_default", true ],
+        [ "proxy.net", true ],
+        [ "", false ],
+        [ "-x", false ],
+        [ "a b", false ],
+        [ "a:b", false ],
+    ])("%j is %s", (name, ok) => {
+        expect(isNetworkName(name)).toBe(ok);
     });
 });

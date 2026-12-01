@@ -261,6 +261,16 @@ export function isComposeServiceName(name : string) : boolean {
 }
 
 /**
+ * Check that a name is a valid docker network name, which also makes it
+ * safe in a compose file without quotes.
+ * @param name The network name
+ * @returns True when docker accepts the name
+ */
+export function isNetworkName(name : string) : boolean {
+    return /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name) && name.length <= 128;
+}
+
+/**
  * Check that a client-supplied shell (e.g. /bin/bash) is safe to pass to
  * docker compose exec: no options, no spaces.
  * @param shell The shell from the client

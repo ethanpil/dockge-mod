@@ -476,6 +476,7 @@ import {
     RUNNING,
     defaultComposeOverrideTemplate,
     POLL_INTERVAL_DEFAULT,
+    isNetworkName,
 } from "../../../common/util-common";
 import { containerListFromStatus, isWebUrl } from "../util-frontend";
 import NetworkInput from "../components/NetworkInput.vue";
@@ -502,6 +503,20 @@ services:
       - "8080:80"
 `;
 const envDefault = "# VARIABLE=value #comment";
+
+/**
+ * The template of a new stack, joined to the shared proxy network.
+ * @param {string} network a valid network name
+ * @returns {string} the compose file
+ */
+function proxyTemplate(network) {
+    return template + `    networks:
+      - ${network}
+networks:
+  ${network}:
+    external: true
+`;
+}
 
 export default {
     components: {
@@ -923,6 +938,10 @@ export default {
 
             this.yamlCodeChange();
             this.takeEditSnapshot();
+
+            if (composeYAML === template) {
+                this.applyProxyNetwork();
+            }
 
         } else {
             this.stack.name = this.$route.params.stackName;
@@ -1811,6 +1830,24 @@ export default {
             this.$root.getSocket().emit("getSettings", (res) => {
                 const template = res?.ok ? res.data?.composeOverrideTemplate : null;
                 this.stack.composeOverrideYAML = template || defaultComposeOverrideTemplate;
+            });
+        },
+
+        /**
+         * Put the shared proxy network of the settings into the template of
+         * a new stack. Only an untouched template changes, because the user
+         * may have typed while the settings loaded.
+         * @returns {void}
+         */
+        applyProxyNetwork() {
+            this.$root.getSocket().emit("getSettings", (res) => {
+                const network = res?.ok ? res.data?.proxyNetwork : "";
+                if (!network || !isNetworkName(network) || this.stack.composeYAML !== template || this.isDirty) {
+                    return;
+                }
+                this.stack.composeYAML = proxyTemplate(network);
+                this.yamlCodeChange();
+                this.takeEditSnapshot();
             });
         },
 

@@ -313,5 +313,19 @@
     "successAdded": "Added",
     "Restored": "Restored",
     "authInvalidToken": "Invalid token.",
-    "authUserInactiveOrDeleted": "This user is inactive or deleted."
+    "authUserInactiveOrDeleted": "This user is inactive or deleted.",
+    "networkDetails": "Show the subnet, containers, and stacks of this network",
+    "subnet": "Subnet",
+    "gateway": "Gateway",
+    "networkInternal": "Internal",
+    "networkAttachable": "Attachable",
+    "stackCount": "Stack | Stacks",
+    "otherProject": "A compose project that is not a stack of this server",
+    "noContainersOnNetwork": "No containers on this network.",
+    "networkMap": "Network map",
+    "networkMapNote": "Which stacks use each network. Shared networks come first.",
+    "sharedNetwork": "Shared",
+    "proxyNetwork": "Shared proxy network",
+    "proxyNetworkPlaceholder": "For example nginx-proxy-manager_default",
+    "proxyNetworkNote": "New stacks join this network as an external network, so a reverse proxy on it can reach them. It must exist on the server where the stack runs. Leave it empty to turn this off."
 }
