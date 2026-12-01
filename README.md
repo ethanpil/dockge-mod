@@ -239,6 +239,19 @@ Caddy and Traefik work without extra settings. If the log shows `Origin ... does
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
+## Development
+
+Requirements: Node.js 22.14 or later, and Docker for the stack features. Install the dependencies once; `node_modules/` is git-ignored.
+
+```bash
+npm ci
+npm run dev
+```
+
+`npm run dev` starts the Vite frontend on port 5000 and the backend on port 5001, with its data in `./data/`. Open `http://localhost:5000`.
+
+Before a commit, run `npm test`, `npm run lint`, and `npm run check-ts`. `npm run build:frontend` writes the production frontend to `frontend-dist/`.
+
 ## Contributing
 
 Bug reports and feature requests are welcome in the [issues](https://github.com/ethanpil/dockge-mod/issues). Report problems here first, even if they may come from Dockge; they will be passed upstream when that is the case. This is a personal fork, so pull requests may not be accepted.
