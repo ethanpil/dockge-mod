@@ -4,7 +4,7 @@
 
 dockge-mod is a web interface for your Docker Compose stacks. It's a drop-in replacement for [Dockge](https://github.com/louislam/dockge) by Louis Lam, with a reworked interface and new features. You can switch an existing Dockge installation to dockge-mod, and back, without a migration.
 
-Your compose files stay on disk as plain files, so you can keep using `docker compose` from the command line whenever you like. The [changelog](CHANGELOG.md) lists every change.
+Your compose files stay on disk as plain files, so you can keep using `docker compose` from the command line whenever you like. The [changelog](CHANGELOG.md) details all of the changes to codebase after the initial fork of [Dockge](https://github.com/louislam/dockge).
 
 <img width="1550" height="819" alt="The dockge-mod stack page" src="https://github.com/user-attachments/assets/b30646a2-6c8f-472b-b47f-f89338af6b2c" />
 
