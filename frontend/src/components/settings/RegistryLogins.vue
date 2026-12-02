@@ -31,6 +31,9 @@
                             <template v-if="item.helper">{{ $t("registryLoginHelper", [ item.helper ]) }}</template>
                             <template v-else>{{ item.username }}</template>
                         </div>
+                        <div v-if="item.warning" class="target-warning">
+                            <font-awesome-icon icon="exclamation-circle" class="me-1" />{{ $t(item.warning) }}
+                        </div>
                     </div>
                     <button v-if="info.writable" class="btn btn-normal btn-sm" type="button" :disabled="busy" @click="askRemove(item.registry)">
                         <font-awesome-icon icon="trash" /> {{ $t("registryLoginRemove") }}
@@ -80,6 +83,7 @@
 <script>
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import Confirm from "../Confirm.vue";
+import { useToast } from "vue-toastification";
 
 export default {
     name: "RegistryLogins",
@@ -105,6 +109,7 @@ export default {
     created() {
         // The cancel functions of the requests that wait for an answer
         this.cancels = [];
+        this.toast = useToast();
     },
 
     mounted() {
@@ -184,7 +189,12 @@ export default {
             this.busy = true;
             this.request("addRegistryLogin", [ this.form.registry, this.form.username, this.form.token ], (res) => {
                 this.busy = false;
-                this.$root.toastRes(res);
+                if (res.ok && res.warning) {
+                    // Saved, but pulls with it will fail: keep the toast until closed
+                    this.toast.warning(this.$t(res.warning), { timeout: false });
+                } else {
+                    this.$root.toastRes(res);
+                }
                 if (res.ok) {
                     this.form = null;
                     this.load();
@@ -252,6 +262,11 @@ export default {
     font-size: 0.85em;
     color: var(--bs-secondary-color);
     overflow-wrap: anywhere;
+}
+
+.target-warning {
+    font-size: 0.85em;
+    color: var(--bs-warning-text-emphasis);
 }
 
 .form-box {

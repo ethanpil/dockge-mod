@@ -18,6 +18,8 @@ export interface RegistryLoginInfo {
     username : string;
     /** The credential helper that holds the login, if any */
     helper? : string;
+    /** A warning key, e.g. for a token that can log in but not pull */
+    warning? : string;
 }
 
 /** Spellings of Docker Hub that docker login stores under DOCKER_HUB_CONFIG_KEY */
@@ -113,15 +115,21 @@ export class RegistryLogins {
 
         for (const [ registry, entry ] of Object.entries(config.auths ?? {})) {
             let username = typeof entry?.username === "string" ? entry.username : "";
+            let password = typeof entry?.password === "string" ? entry.password : "";
             if (username === "" && typeof entry?.auth === "string") {
                 const text = Buffer.from(entry.auth, "base64").toString("utf-8");
                 const colon = text.indexOf(":");
                 username = colon > 0 ? text.slice(0, colon) : "";
+                password = colon > 0 ? text.slice(colon + 1) : "";
             }
             const info : RegistryLoginInfo = {
                 registry,
                 username,
             };
+            const warning = RegistryLogins.loginWarning(registry, password);
+            if (warning !== null) {
+                info.warning = warning;
+            }
             if (username === "" && config.credsStore) {
                 info.helper = config.credsStore;
             }
@@ -162,8 +170,9 @@ export class RegistryLogins {
      * @param registryInput The registry, e.g. ghcr.io
      * @param username The user name
      * @param token The password or access token
+     * @returns A warning key when the login works but pulls will not, else null
      */
-    static async login(registryInput : unknown, username : unknown, token : unknown) {
+    static async login(registryInput : unknown, username : unknown, token : unknown) : Promise<string | null> {
         const registry = RegistryLogins.normalizeRegistry(registryInput);
         if (typeof username !== "string" || username.trim() === "" || username.length > 256 || /[\r\n]/.test(username)) {
             throw new ValidationError("Enter a user name");
@@ -178,6 +187,22 @@ export class RegistryLogins {
             args.push("--", registry);
         }
         await RegistryLogins.run(args, token.trim());
+        return RegistryLogins.loginWarning(registry, token.trim());
+    }
+
+    /**
+     * A warning for a login that docker accepts but that cannot pull.
+     * ghcr.io takes a fine-grained GitHub token at login, then refuses
+     * its pulls. The login is still saved, in case GitHub adds support.
+     * @param registry The registry host
+     * @param token The token
+     * @returns The warning key, or null
+     */
+    static loginWarning(registry : string, token : string) : string | null {
+        if (registry.toLowerCase() === "ghcr.io" && token.startsWith("github_pat_")) {
+            return "registryLoginFineGrained";
+        }
+        return null;
     }
 
     /**

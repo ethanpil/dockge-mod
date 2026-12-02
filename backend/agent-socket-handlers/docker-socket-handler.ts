@@ -856,11 +856,12 @@ export class DockerSocketHandler extends AgentSocketHandler {
         agentSocket.on("addRegistryLogin", async (registry : unknown, username : unknown, token : unknown, callback) => {
             try {
                 checkLogin(socket);
-                await RegistryLogins.login(registry, username, token);
+                const warning = await RegistryLogins.login(registry, username, token);
                 callbackResult({
                     ok: true,
                     msg: "registryLoginSaved",
                     msgi18n: true,
+                    warning,
                 }, callback);
             } catch (e) {
                 registryLoginError(e, callback);

@@ -343,5 +343,6 @@
     "registryLoginRemove": "Remove",
     "registryLoginRemoveMsg": "Remove the login for {0}? Pulls of its private images will fail until you log in again.",
     "registryLoginSaved": "Login saved",
-    "registryLoginRemoved": "Login removed"
+    "registryLoginRemoved": "Login removed",
+    "registryLoginFineGrained": "Login saved, but this is a fine-grained GitHub token (github_pat_...). ghcr.io accepts it for login and then refuses pulls. Use a classic token with the read:packages scope instead."
 }

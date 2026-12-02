@@ -87,6 +87,26 @@ describe("RegistryLogins config", () => {
         expect(JSON.stringify(logins)).not.toContain("secret");
     });
 
+    it("warns about a fine-grained GitHub token on ghcr.io only", async () => {
+        process.env.DOCKER_CONFIG = dir;
+        fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({
+            auths: {
+                "ghcr.io": { auth: Buffer.from("me:github_pat_abc").toString("base64") },
+                "registry.example.com": { auth: Buffer.from("me:github_pat_abc").toString("base64") },
+            },
+        }));
+
+        const logins = await RegistryLogins.list();
+        expect(logins[0]).toEqual({
+            registry: "ghcr.io",
+            username: "me",
+            warning: "registryLoginFineGrained",
+        });
+        expect(logins[1].warning).toBeUndefined();
+        expect(JSON.stringify(logins)).not.toContain("github_pat_abc");
+        expect(RegistryLogins.loginWarning("ghcr.io", "ghp_classic")).toBeNull();
+    });
+
     it("gives no logins without a config file", async () => {
         process.env.DOCKER_CONFIG = dir;
         expect(await RegistryLogins.list()).toEqual([]);
