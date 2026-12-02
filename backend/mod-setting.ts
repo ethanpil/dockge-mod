@@ -11,6 +11,9 @@ export class ModSetting {
     /** A network that the template of a new stack joins as external */
     static readonly PROXY_NETWORK = "proxyNetwork";
 
+    /** "1" turns on the console, as DOCKGE_ENABLE_CONSOLE=true does */
+    static readonly ENABLE_CONSOLE = "enableConsole";
+
     /**
      * Read a value.
      * @param key The key

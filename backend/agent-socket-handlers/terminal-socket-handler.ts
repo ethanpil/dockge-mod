@@ -38,7 +38,7 @@ export class TerminalSocketHandler extends AgentSocketHandler {
                 checkLogin(socket);
 
                 // Throw an error if console is not enabled
-                if (!server.config.enableConsole) {
+                if (!server.consoleEnabled) {
                     throw new ValidationError("Console is not enabled.");
                 }
 
@@ -79,7 +79,7 @@ export class TerminalSocketHandler extends AgentSocketHandler {
             try {
                 checkLogin(socket);
                 callbackResult({
-                    ok: server.config.enableConsole,
+                    ok: server.consoleEnabled,
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);

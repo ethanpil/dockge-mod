@@ -28,6 +28,7 @@ import path from "path";
 import { TerminalSocketHandler } from "./agent-socket-handlers/terminal-socket-handler";
 import { Stack } from "./stack";
 import { RegistryLogins } from "./registry-login";
+import { ModSetting } from "./mod-setting";
 import { Cron } from "croner";
 import gracefulShutdown from "http-graceful-shutdown";
 import User from "./models/user";
@@ -123,6 +124,18 @@ export class DockgeServer {
     jwtSecret : string = "";
 
     stacksDir : string = "";
+
+    /** The console switch under Settings > Security, from mod_setting */
+    consoleSetting = false;
+
+    /**
+     * True if the console may run. DOCKGE_ENABLE_CONSOLE (or
+     * --enableConsole) turns it on as in Dockge; the setting is a second way.
+     * @returns True if enabled
+     */
+    get consoleEnabled() : boolean {
+        return !!this.config.enableConsole || this.consoleSetting;
+    }
 
     /**
      *
@@ -416,6 +429,8 @@ export class DockgeServer {
             }
             process.exit(1);
         }
+
+        this.consoleSetting = await ModSetting.get(ModSetting.ENABLE_CONSOLE) === "1";
 
         // First time setup if needed
         let jwtSecretBean = await R.findOne("setting", " `key` = ? ", [

@@ -166,7 +166,7 @@
     "Console is not enabled": "The console is off",
     "ConsoleNotEnabledMSG1": "The console runs any command, such as {docker} or {rm}, inside the dockge-mod container.",
     "ConsoleNotEnabledMSG2": "This is risky: the container controls the Docker daemon of the host, and a command like {rmRf} can break dockge-mod.",
-    "ConsoleNotEnabledMSG3": "To turn it on, set {envVar} in the environment of the container.",
+    "ConsoleNotEnabledMSG3": "To turn it on, use Settings > Security, or set {envVar} in the environment of the container.",
     "dockerCode": "docker",
     "rmCode": "rm",
     "rmRfCode": "rm -rf",
@@ -344,5 +344,9 @@
     "registryLoginRemoveMsg": "Remove the login for {0}? Pulls of its private images will fail until you log in again.",
     "registryLoginSaved": "Login saved",
     "registryLoginRemoved": "Login removed",
-    "registryLoginFineGrained": "Login saved, but this is a fine-grained GitHub token (github_pat_...). ghcr.io accepts it for login and then refuses pulls. Use a classic token with the read:packages scope instead."
+    "registryLoginFineGrained": "Login saved, but this is a fine-grained GitHub token (github_pat_...). ghcr.io accepts it for login and then refuses pulls. Use a classic token with the read:packages scope instead.",
+    "enableConsole": "Enable the console",
+    "enableConsoleNote": "A shell inside the dockge-mod container that can run any command, including docker on the host. It applies to this server only; each agent has its own switch.",
+    "enableConsoleByEnv": "DOCKGE_ENABLE_CONSOLE=true is set in the environment, so the console is on. Remove that variable to control it here.",
+    "enableConsoleYes": "Enable the console"
 }

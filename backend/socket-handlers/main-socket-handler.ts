@@ -28,6 +28,7 @@ import childProcessAsync from "promisify-child-process";
 import { defaultComposeOverrideTemplate, isNetworkName } from "../../common/util-common";
 import { ModSetting } from "../mod-setting";
 import { checkNotification, Notifier } from "../notification";
+import { MainTerminal, Terminal } from "../terminal";
 
 /**
  * One item of the health report. `ok` says if the check passed. `info`
@@ -317,6 +318,8 @@ export class MainSocketHandler extends SocketHandler {
 
                 data.composeOverrideTemplate = await ModSetting.get(ModSetting.COMPOSE_OVERRIDE_TEMPLATE) ?? defaultComposeOverrideTemplate;
                 data.proxyNetwork = await ModSetting.get(ModSetting.PROXY_NETWORK) ?? "";
+                data.enableConsole = server.consoleSetting;
+                data.enableConsoleByEnv = !!server.config.enableConsole;
 
                 callback({
                     ok: true,
@@ -381,6 +384,9 @@ export class MainSocketHandler extends SocketHandler {
                 }
                 delete data.proxyNetwork;
 
+                // The console switch has its own event, which asks for the password
+                delete data.enableConsole;
+                delete data.enableConsoleByEnv;
 
                 await Settings.setSettings("general", data);
 
@@ -400,6 +406,40 @@ export class MainSocketHandler extends SocketHandler {
                 // The settings page waits for an answer. A value that is
                 // not an Error object must also give one, or the page
                 // waits for ever.
+                callbackError(e, callback);
+            }
+        });
+
+        // The console switch under Settings > Security. Turning it on gives a
+        // shell that controls the Docker daemon, so it needs the password,
+        // as disabling the login does.
+        socket.on("setConsoleEnabled", async (enabled : unknown, currentPassword : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                if (typeof enabled !== "boolean") {
+                    throw new ValidationError("enabled must be a boolean");
+                }
+                if (enabled && !await Settings.get("disableAuth")) {
+                    await doubleCheckPassword(socket, currentPassword);
+                }
+
+                await ModSetting.set(ModSetting.ENABLE_CONSOLE, enabled ? "1" : null);
+                server.consoleSetting = enabled;
+
+                // A console that is open must not outlive the switch
+                if (!server.consoleEnabled) {
+                    const terminal = Terminal.getTerminal("console");
+                    if (terminal instanceof MainTerminal) {
+                        terminal.ptyProcess?.kill();
+                    }
+                }
+
+                callback({
+                    ok: true,
+                    msg: "Saved",
+                    msgi18n: true,
+                });
+            } catch (e) {
                 callbackError(e, callback);
             }
         });

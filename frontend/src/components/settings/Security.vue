@@ -73,7 +73,44 @@
                     <button v-if="! settings.disableAuth" id="disableAuth-btn" class="btn btn-primary me-2 mb-2" @click="confirmDisableAuth">{{ $t("Disable Auth") }}</button>
                 </div>
             </div>
+
+            <!-- Console -->
+            <div class="my-3">
+                <h5 class="my-3 settings-subheading">{{ $t("console") }}</h5>
+                <div class="form-check form-switch mb-2">
+                    <input
+                        id="enableConsole"
+                        class="form-check-input"
+                        type="checkbox"
+                        :checked="settings.enableConsole || settings.enableConsoleByEnv"
+                        :disabled="settings.enableConsoleByEnv || consoleBusy"
+                        @click.prevent="toggleConsole"
+                    >
+                    <label class="form-check-label" for="enableConsole">{{ $t("enableConsole") }}</label>
+                </div>
+                <div class="form-text">
+                    {{ settings.enableConsoleByEnv ? $t("enableConsoleByEnv") : $t("enableConsoleNote") }}
+                </div>
+            </div>
         </div>
+
+        <Confirm ref="confirmEnableConsole" btn-style="btn-danger" :yes-text="$t('enableConsoleYes')" :no-text="$t('cancel')" @yes="setConsole(true)">
+            <p>{{ $t("ConsoleNotEnabledMSG1", { docker: "docker", rm: "rm" }) }}</p>
+            <p>{{ $t("ConsoleNotEnabledMSG2", { rmRf: "rm -rf" }) }}</p>
+            <div v-if="!settings.disableAuth" class="mb-3">
+                <label for="current-password3" class="form-label">
+                    {{ $t("Current Password") }}
+                </label>
+                <input
+                    id="current-password3"
+                    v-model="consolePassword"
+                    type="password"
+                    class="form-control"
+                    autocomplete="current-password"
+                    required
+                />
+            </div>
+        </Confirm>
 
         <Confirm ref="confirmDisableAuth" btn-style="btn-danger" :yes-text="$t('I understand, please disable')" :no-text="$t('Leave')" @yes="disableAuth">
             <i18n-t keypath="disableauth.message1" tag="p">
@@ -117,6 +154,8 @@ export default {
     data() {
         return {
             invalidPassword: false,
+            consolePassword: "",
+            consoleBusy: false,
             password: {
                 currentPassword: "",
                 newPassword: "",
@@ -188,6 +227,34 @@ export default {
         /** Show confirmation dialog for disable auth */
         confirmDisableAuth() {
             this.$refs.confirmDisableAuth.show();
+        },
+
+        /**
+         * Turning the console on asks first; turning it off does not.
+         * @returns {void}
+         */
+        toggleConsole() {
+            if (this.settings.enableConsole) {
+                this.setConsole(false);
+            } else {
+                this.consolePassword = "";
+                this.$refs.confirmEnableConsole.show();
+            }
+        },
+
+        /**
+         * Save the console switch, then load the settings again.
+         * @param {boolean} enabled the new state
+         * @returns {void}
+         */
+        setConsole(enabled) {
+            this.consoleBusy = true;
+            this.$root.getSocket().emit("setConsoleEnabled", enabled, this.consolePassword, (res) => {
+                this.consoleBusy = false;
+                this.consolePassword = "";
+                this.$root.toastRes(res);
+                this.settingsPage.loadSettings();
+            });
         },
 
     },

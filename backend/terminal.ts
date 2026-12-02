@@ -482,7 +482,7 @@ export class MainTerminal extends InteractiveTerminal {
         let shell;
 
         // Throw an error if console is not enabled
-        if (!server.config.enableConsole) {
+        if (!server.consoleEnabled) {
             throw new Error("Console is not enabled.");
         }
 
