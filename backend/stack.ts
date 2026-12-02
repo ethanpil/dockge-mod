@@ -28,6 +28,7 @@ import dotenv from "dotenv";
 import { StackBackup, StackFiles } from "./stack-backup";
 import { ImageUpdateChecker } from "./image-update";
 import { parseJSONLines } from "./docker-resources";
+import { refusedRegistry } from "./registry-login";
 
 /**
  * Images and project names parsed from a stack's compose file.
@@ -43,6 +44,22 @@ export interface ComposeInfo {
     buildImages : string[];
     /** Names of the external networks of this stack */
     externalNetworks : string[];
+}
+
+/**
+ * The error of a failed compose command. When a registry refused the pull,
+ * say so and point to the registry logins.
+ * @param message The usual error message
+ * @param output The terminal output of the command
+ * @returns The error to throw
+ */
+function composeFailure(message : string, output : string) : Error {
+    const registry = refusedRegistry(output);
+    if (registry === null) {
+        return new Error(message);
+    }
+    const name = registry === "" ? "The registry" : registry;
+    return new Error(message + " " + name + " refused access. If the image is private, add a login under Settings > Registry logins.");
 }
 
 export class Stack {
@@ -816,10 +833,10 @@ export class Stack {
 
     async deploy(socket : DockgeSocket) : Promise<number> {
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        const { exitCode, output } = await Terminal.execWithOutput(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
         Stack.invalidateCaches([ this.name ]);
         if (exitCode !== 0) {
-            throw new Error("Failed to deploy, please check the terminal output for more information.");
+            throw composeFailure("Failed to deploy, please check the terminal output for more information.", output);
         }
         return exitCode;
     }
@@ -1075,10 +1092,10 @@ export class Stack {
 
     async start(socket: DockgeSocket) {
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
+        const { exitCode, output } = await Terminal.execWithOutput(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", "--remove-orphans"), this.path);
         Stack.invalidateCaches([ this.name ]);
         if (exitCode !== 0) {
-            throw new Error("Failed to start, please check the terminal output for more information.");
+            throw composeFailure("Failed to start, please check the terminal output for more information.", output);
         }
         return exitCode;
     }
@@ -1115,10 +1132,11 @@ export class Stack {
 
     async update(socket: DockgeSocket) {
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        let exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("pull"), this.path);
+        const pull = await Terminal.execWithOutput(this.server, socket, terminalName, "docker", this.getComposeOptions("pull"), this.path);
+        let exitCode = pull.exitCode;
         Stack.invalidateCaches([ this.name ]);
         if (exitCode !== 0) {
-            throw new Error("Failed to pull, please check the terminal output for more information.");
+            throw composeFailure("Failed to pull, please check the terminal output for more information.", pull.output);
         }
 
         // Clear the update badge of the pulled images
@@ -1343,10 +1361,10 @@ export class Stack {
     async startService(socket: DockgeSocket, serviceName: string) {
         checkServiceName(serviceName);
         const terminalName = getComposeTerminalName(socket.endpoint, this.name);
-        const exitCode = await Terminal.exec(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", serviceName), this.path);
+        const { exitCode, output } = await Terminal.execWithOutput(this.server, socket, terminalName, "docker", this.getComposeOptions("up", "-d", serviceName), this.path);
         Stack.invalidateCaches([ this.name ]);
         if (exitCode !== 0) {
-            throw new Error(`Failed to start service ${serviceName}, please check logs for more information.`);
+            throw composeFailure(`Failed to start service ${serviceName}, please check logs for more information.`, output);
         }
 
         return exitCode;

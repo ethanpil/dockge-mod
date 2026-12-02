@@ -8,6 +8,7 @@ import { ImageUpdateChecker } from "../image-update";
 import { StackBackup } from "../stack-backup";
 import { DockerResources, normalizeRepository, PRUNE_KINDS, ProtectedResources, refRepository, RESOURCE_KINDS } from "../docker-resources";
 import { Terminal } from "../terminal";
+import { RegistryLogins } from "../registry-login";
 import { getComposeTerminalName } from "../../common/util-common";
 
 /**
@@ -49,6 +50,24 @@ function checkComposeStrings(name : unknown, composeYAML : unknown, composeENV :
     }
     if (composeOverrideYAML !== undefined && composeOverrideYAML !== null && typeof(composeOverrideYAML) !== "string") {
         throw new ValidationError("Compose override YAML must be a string");
+    }
+}
+
+/**
+ * Answer a failed registry login or logout. Docker's error text goes as
+ * plain text: the client would read characters such as @ or { in it as
+ * translation syntax.
+ * @param error The error
+ * @param callback The callback of the event
+ */
+function registryLoginError(error : unknown, callback : unknown) {
+    if (error instanceof ValidationError) {
+        callbackError(error, callback);
+    } else {
+        callbackResult({
+            ok: false,
+            msg: errorMessage(error),
+        }, callback);
     }
 }
 
@@ -815,6 +834,50 @@ export class DockerSocketHandler extends AgentSocketHandler {
                 }, callback);
             } catch (e) {
                 callbackError(e, callback);
+            }
+        });
+
+        // Registry logins of this host, without their secrets
+        agentSocket.on("getRegistryLogins", async (callback) => {
+            try {
+                checkLogin(socket);
+                callbackResult({
+                    ok: true,
+                    logins: await RegistryLogins.list(),
+                    configDir: RegistryLogins.configDir(),
+                    source: RegistryLogins.source,
+                    writable: await RegistryLogins.writable(),
+                }, callback);
+            } catch (e) {
+                callbackError(e, callback);
+            }
+        });
+
+        agentSocket.on("addRegistryLogin", async (registry : unknown, username : unknown, token : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                await RegistryLogins.login(registry, username, token);
+                callbackResult({
+                    ok: true,
+                    msg: "registryLoginSaved",
+                    msgi18n: true,
+                }, callback);
+            } catch (e) {
+                registryLoginError(e, callback);
+            }
+        });
+
+        agentSocket.on("removeRegistryLogin", async (registry : unknown, callback) => {
+            try {
+                checkLogin(socket);
+                await RegistryLogins.logout(registry);
+                callbackResult({
+                    ok: true,
+                    msg: "registryLoginRemoved",
+                    msgi18n: true,
+                }, callback);
+            } catch (e) {
+                registryLoginError(e, callback);
             }
         });
 

@@ -90,6 +90,9 @@ export default {
                 notifications: {
                     title: this.$t("notifications"),
                 },
+                registryLogins: {
+                    title: this.$t("registryLogins"),
+                },
                 about: {
                     title: this.$t("About"),
                 },

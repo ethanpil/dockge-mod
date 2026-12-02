@@ -27,6 +27,7 @@ import expressStaticGzip from "express-static-gzip";
 import path from "path";
 import { TerminalSocketHandler } from "./agent-socket-handlers/terminal-socket-handler";
 import { Stack } from "./stack";
+import { RegistryLogins } from "./registry-login";
 import { Cron } from "croner";
 import gracefulShutdown from "http-graceful-shutdown";
 import User from "./models/user";
@@ -657,6 +658,8 @@ export class DockgeServer {
         }
 
         log.info("server", `Data Dir: ${this.config.dataDir}`);
+
+        RegistryLogins.setup(this.config.dataDir);
     }
 
     /**

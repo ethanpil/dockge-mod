@@ -18,6 +18,7 @@ const GlobalEnv = () => import("./components/settings/GlobalEnv.vue");
 const ComposeOverride = () => import("./components/settings/ComposeOverride.vue");
 const Health = () => import("./components/settings/Health.vue");
 const Notifications = () => import("./components/settings/Notifications.vue");
+const RegistryLogins = () => import("./components/settings/RegistryLogins.vue");
 const Resources = () => import("./pages/Resources.vue");
 import About from "./components/settings/About.vue";
 
@@ -106,6 +107,10 @@ const routes = [
                             {
                                 path: "notifications",
                                 component: Notifications,
+                            },
+                            {
+                                path: "registryLogins",
+                                component: RegistryLogins,
                             },
                             {
                                 path: "about",

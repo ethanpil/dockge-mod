@@ -45,7 +45,7 @@ const TAG_REGEX = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
  * A host name or bracketed IPv6 address, with an optional port. It goes
  * into a URL, so characters like # or ? that would change the path are refused.
  */
-const HOST_REGEX = /^(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*)(:[0-9]{1,5})?$/;
+export const HOST_REGEX = /^(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*)(:[0-9]{1,5})?$/;
 
 /** The parts of an image name. */
 export interface ImageRef {
@@ -432,6 +432,9 @@ export class RegistryClient {
         if (res.status === 429) {
             throw new RegistryError(ref.registry + " rate limit reached (HTTP 429)", true);
         }
+        if (res.status === 401 || res.status === 403) {
+            throw new RegistryError(ref.registry + " refused access (HTTP " + res.status + "). If the image is private, add a login under Settings > Registry logins.");
+        }
         if (!res.ok) {
             throw new RegistryError(ref.registry + " answered with HTTP " + res.status);
         }
@@ -543,7 +546,8 @@ export class RegistryClient {
         if (!res.ok) {
             // Drain the body so the connection returns to the pool
             await res.arrayBuffer().catch(() => undefined);
-            throw new RegistryError("The token service of " + ref.registry + " answered with HTTP " + res.status, res.status === 429);
+            const hint = res.status === 401 || res.status === 403 ? ". If the image is private, check its login under Settings > Registry logins." : "";
+            throw new RegistryError("The token service of " + ref.registry + " answered with HTTP " + res.status + hint, res.status === 429);
         }
 
         const body = await res.json().catch(() => null) as { token? : string, access_token? : string, expires_in? : number } | null;

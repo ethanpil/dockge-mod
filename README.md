@@ -108,6 +108,7 @@ Change the image back. Nothing is lost, but:
 - Dockge does not show override files, but `docker compose` still applies them.
 - Dockge 1.5.0 does not use `global.env`. Variables defined only there are missing on the next deploy.
 - Friendly agent names need a database column that Dockge 1.5.0 does not create. On a database that Dockge 1.5.0 created, agents show their host name, and renaming is not available.
+- Registry logins added under **Settings** > **Registry logins** live in `data/docker/config.json`, which Dockge does not read. Running containers keep working, but pulls of private images fail until you run `docker login` the Dockge way.
 
 ### Differences in behavior
 
@@ -141,7 +142,21 @@ Git runs as the user who owns the stack directory, `.git`, or `.git/config`, so 
 
 The server compares the local image digest with the registry every six hours. Stacks with newer images show a badge. **Update** pulls and recreates the stack and clears the badge. The **Resources** page shows the last check of each image and a **Check now** button.
 
-Private registries: mount your Docker credentials (`- /root/.docker:/root/.docker:ro`). Credentials stored in a credential helper (`credsStore` / `credHelpers`) are not supported, because the helper binaries are not in the image; public images of such a registry are still checked anonymously. For a registry with a private CA, mount the CA file and set `NODE_EXTRA_CA_CERTS` to its path.
+### Private registries
+
+**Settings** > **Registry logins** saves logins for private registries such as ghcr.io. It runs `docker login`, so the registry checks the login before it is saved. Pulls and update checks both use these logins. Each agent keeps its own logins; pick the agent at the top of the page. For ghcr.io, use a GitHub personal access token (classic) with the `read:packages` scope.
+
+Where the logins are stored:
+
+- If you set `DOCKER_CONFIG`, that folder.
+- Else if `/root/.docker` exists in the container, for example mounted from the host (`- /root/.docker:/root/.docker:ro`), that folder. A read-only mount cannot be changed from the UI; run `docker login` on the host.
+- Else `data/docker`, which survives a recreated container.
+
+Docker stores the tokens unencrypted in `config.json`, so backups of the data folder hold them.
+
+When a pull fails because a registry refused access, the error says which registry and points to this page.
+
+Credentials stored in a credential helper (`credsStore` / `credHelpers`) are not supported, because the helper binaries are not in the image; public images of such a registry are still checked anonymously. For a registry with a private CA, mount the CA file and set `NODE_EXTRA_CA_CERTS` to its path.
 
 ### Notifications
 

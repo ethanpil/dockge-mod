@@ -9,7 +9,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./data:/app/data
 
-      # Private registries: share your Docker credentials
+      # Private registries: log in under Settings > Registry logins, or
+      # share the Docker credentials of the host
       # - /root/.docker:/root/.docker:ro
 
       # The stacks directory. Use an absolute path, and the same path on

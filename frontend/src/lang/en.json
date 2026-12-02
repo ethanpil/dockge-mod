@@ -327,5 +327,21 @@
     "sharedNetwork": "Shared",
     "proxyNetwork": "Shared proxy network",
     "proxyNetworkPlaceholder": "For example nginx-proxy-manager_default",
-    "proxyNetworkNote": "New stacks join this network as an external network, so a reverse proxy on it can reach them. It must exist on the server where the stack runs. Leave it empty to turn this off."
+    "proxyNetworkNote": "New stacks join this network as an external network, so a reverse proxy on it can reach them. It must exist on the server where the stack runs. Leave it empty to turn this off.",
+    "registryLogins": "Registry logins",
+    "registryLoginsNote": "Logins for private image registries, such as ghcr.io. Docker uses them to pull images, and the update check uses them to read image versions. Each agent has its own logins.",
+    "registryLoginsFile": "Saved in {0}",
+    "registryLoginsDataNote": "This file is in the data folder, so it stays when the container is recreated. Docker stores the tokens in it unencrypted.",
+    "registryLoginsReadOnly": "This file is read-only, for example a read-only mount from the host. Run docker login on the host instead.",
+    "noRegistryLogins": "No logins saved.",
+    "registryLoginHelper": "Stored in the credential helper {0}, which dockge-mod cannot use",
+    "addRegistryLogin": "Add login",
+    "registryHost": "Registry",
+    "registryToken": "Password or token",
+    "registryTokenHint": "For ghcr.io, use a GitHub personal access token (classic) with the read:packages scope. The registry checks the login before it is saved.",
+    "registryLoginSave": "Log in",
+    "registryLoginRemove": "Remove",
+    "registryLoginRemoveMsg": "Remove the login for {0}? Pulls of its private images will fail until you log in again.",
+    "registryLoginSaved": "Login saved",
+    "registryLoginRemoved": "Login removed"
 }

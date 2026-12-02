@@ -343,7 +343,14 @@ export class Terminal {
      * Run a command in a progress terminal and resolve with its exit code.
      * @param user Run as this user. env then replaces the server environment.
      */
-    public static exec(server : DockgeServer, socket : DockgeSocket | undefined, terminalName : string, file : string, args : string | string[], cwd : string, env? : NodeJS.ProcessEnv, user? : { uid : number, gid : number }) : Promise<number> {
+    public static async exec(server : DockgeServer, socket : DockgeSocket | undefined, terminalName : string, file : string, args : string | string[], cwd : string, env? : NodeJS.ProcessEnv, user? : { uid : number, gid : number }) : Promise<number> {
+        return (await Terminal.execWithOutput(server, socket, terminalName, file, args, cwd, env, user)).exitCode;
+    }
+
+    /**
+     * Like exec, and also give the last output, to explain a failure.
+     */
+    public static execWithOutput(server : DockgeServer, socket : DockgeSocket | undefined, terminalName : string, file : string, args : string | string[], cwd : string, env? : NodeJS.ProcessEnv, user? : { uid : number, gid : number }) : Promise<{ exitCode : number, output : string }> {
         return new Promise((resolve, reject) => {
             // check if terminal exists
             if (Terminal.terminalMap.has(terminalName)) {
@@ -361,7 +368,10 @@ export class Terminal {
 
             terminal.onExit((exitCode : number) => {
                 clearTimeout(limit);
-                resolve(exitCode);
+                resolve({
+                    exitCode,
+                    output: terminal.getBuffer(),
+                });
             });
 
             // A hung operation would block every later operation on the stack.
