@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ### Added
 
-- Registry logins under **Settings** > **Registry logins**, for private images such as ghcr.io. Pulls and update checks use them. ([987c4fc])
+- A console switch under **Settings** > **Security**. Turning it on asks for your password. `DOCKGE_ENABLE_CONSOLE=true` still works. ([0b4b3bc])
+- Registry logins under **Settings** > **Registry logins**, for private images such as ghcr.io. Pulls and update checks use them. A fine-grained GitHub token gets a warning, because ghcr.io refuses its pulls. ([987c4fc], [cd459e7])
 - A failed pull or update check names the registry that refused access and points to the registry logins. ([987c4fc])
 - Network details on the Resources page: subnet, gateway, the containers on each network with their IP addresses, and the stacks that use it. ([97aa1a8])
 - A network map that shows which stacks share each network. ([97aa1a8])
@@ -199,3 +200,5 @@ First release. Differences from Dockge:
 [391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
 [97aa1a8]: https://github.com/ethanpil/dockge-mod/commit/97aa1a8
 [987c4fc]: https://github.com/ethanpil/dockge-mod/commit/987c4fc
+[0b4b3bc]: https://github.com/ethanpil/dockge-mod/commit/0b4b3bc
+[cd459e7]: https://github.com/ethanpil/dockge-mod/commit/cd459e7
