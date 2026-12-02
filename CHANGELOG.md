@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+## [1.5.0-mod-2026-12-02] - 2026-12-02
+
 ### Added
 
 - A console switch under **Settings** > **Security**. Turning it on asks for your password. `DOCKGE_ENABLE_CONSOLE=true` still works. ([0b4b3bc])
