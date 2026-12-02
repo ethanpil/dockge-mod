@@ -144,7 +144,7 @@ The server compares the local image digest with the registry every six hours. St
 
 ### Private registries
 
-**Settings** > **Registry logins** saves logins for private registries such as ghcr.io. It runs `docker login`, so the registry checks the login before it is saved. Pulls and update checks both use these logins. Each agent keeps its own logins; pick the agent at the top of the page. For ghcr.io, use a GitHub personal access token (classic) with the `read:packages` scope.
+**Settings** > **Registry logins** saves logins for private registries such as ghcr.io. It runs `docker login`, so the registry checks the login before it is saved. Pulls and update checks both use these logins. Each agent keeps its own logins; pick the agent at the top of the page. For ghcr.io, use a GitHub personal access token (classic) with the `read:packages` scope. A fine-grained token (`github_pat_...`) logs in, but ghcr.io refuses its pulls.
 
 Where the logins are stored:
 

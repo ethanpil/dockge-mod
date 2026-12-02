@@ -4,7 +4,7 @@ import fsAsync from "fs/promises";
 import os from "os";
 import path from "path";
 import { DOCKER_SPAWN_OPTIONS, errorMessage, stderrOf, ValidationError } from "./util-server";
-import { DOCKER_HUB_CONFIG_KEY, DockerConfig, HOST_REGEX } from "./registry";
+import { DOCKER_HUB_CONFIG_KEY, DOCKER_HUB_HOST, DockerConfig, HOST_REGEX, parseImageRef } from "./registry";
 import { log } from "./log";
 
 /** Where the docker login file comes from */
@@ -234,13 +234,23 @@ export function refusedRegistry(output : string) : string | null {
     if (url) {
         return url[1];
     }
+    // Compose: "Image ghcr.io/me/app:1 Error error from registry: denied"
+    const image = /Image\s+(\S+)\s+Error\s+(error from registry: )?(denied|unauthorized)/i.exec(text);
+    if (image) {
+        try {
+            const registry = parseImageRef(image[1]).registry;
+            return registry === DOCKER_HUB_HOST ? "docker.io" : registry;
+        } catch (e) {
+            return "";
+        }
+    }
     // "pull access denied for user/app" is Docker Hub
     if (/pull access denied for /i.test(text)) {
         return "docker.io";
     }
     // Registry answers without a URL. "permission denied: unknown" is a
     // container start error, not a registry, so plain "denied" is not enough.
-    if (!/unauthorized: |authentication required|no basic auth credentials|denied: requested access/i.test(text)) {
+    if (!/unauthorized: |authentication required|no basic auth credentials|denied: requested access|error from registry: (denied|unauthorized)/i.test(text)) {
         return null;
     }
     return "";

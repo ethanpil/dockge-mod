@@ -338,7 +338,7 @@
     "addRegistryLogin": "Add login",
     "registryHost": "Registry",
     "registryToken": "Password or token",
-    "registryTokenHint": "For ghcr.io, use a GitHub personal access token (classic) with the read:packages scope. The registry checks the login before it is saved.",
+    "registryTokenHint": "For ghcr.io, use a GitHub personal access token (classic) with the read:packages scope. A fine-grained token (github_pat_...) logs in but cannot pull. The registry checks the login before it is saved.",
     "registryLoginSave": "Log in",
     "registryLoginRemove": "Remove",
     "registryLoginRemoveMsg": "Remove the login for {0}? Pulls of its private images will fail until you log in again.",

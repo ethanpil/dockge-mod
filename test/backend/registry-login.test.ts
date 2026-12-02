@@ -10,6 +10,9 @@ describe("refusedRegistry", () => {
         [ "app Error Head \"https://registry.example.com:5000/v2/app/manifests/1\": denied: access forbidden", "registry.example.com:5000" ],
         [ "Error response from daemon: pull access denied for me/private, repository does not exist or may require 'docker login'", "docker.io" ],
         [ "\x1b[31merror\x1b[0m unauthorized: authentication required", "" ],
+        [ " ✘ Image ghcr.io/ethanpil/simplephin:latest Error error from registry: denied\ndenied   0.8s\nError response from daemon: error from registry: denied", "ghcr.io" ],
+        [ " ✘ Image me/private:1 Error unauthorized", "docker.io" ],
+        [ "Error response from daemon: error from registry: denied", "" ],
     ])("finds the registry in %s", (output, registry) => {
         expect(refusedRegistry(output)).toBe(registry);
     });
