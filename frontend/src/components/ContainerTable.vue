@@ -14,6 +14,7 @@
                         <th class="c-svc">{{ $t("service") }}</th>
                         <th class="c-img">{{ $t("dockerImage") }}</th>
                         <th class="c-state">{{ $t("state") }}</th>
+                        <th v-if="serviceActions" class="c-ctl"><span class="visually-hidden">{{ $t("actions") }}</span></th>
                         <th class="c-up">{{ $t("uptime") }}</th>
                         <th class="c-addr">{{ $t("ip") }} / {{ $tc("port", 2) }}</th>
                         <th class="c-num">{{ $t("CPU") }}</th>
@@ -30,7 +31,24 @@
                             <div v-if="row.showInstanceName" class="cell-sub">{{ row.instanceName }}</div>
                         </td>
                         <td class="c-img cell-muted">{{ imageOf(row.service) }}</td>
-                        <td class="c-state"><span class="badge state-badge" :class="stateBadgeClass(row.status)">{{ row.status }}</span></td>
+                        <td class="c-state">
+                            <span class="badge state-badge" :class="stateBadgeClass(row.status)">{{ row.status }}</span>
+                            <div class="cell-sub">
+                                <span class="restart-policy" :title="restartPolicyTip(row.restart)">{{ row.restart }}</span>
+                            </div>
+                        </td>
+                        <td v-if="serviceActions" class="c-ctl">
+                            <!-- docker compose acts on a service, so the controls
+                                 show once per service, on its first row -->
+                            <ServiceControls
+                                v-if="row.first"
+                                :status="row.status"
+                                :processing="processing"
+                                @start="askServiceAction('start', row.service)"
+                                @stop="askServiceAction('stop', row.service)"
+                                @restart="askServiceAction('restart', row.service)"
+                            />
+                        </td>
                         <td class="c-up mono">{{ row.uptime ?? "—" }}</td>
                         <td class="c-addr mono">
                             <div v-if="row.ip">{{ row.ip }}</div>
@@ -68,16 +86,7 @@
                                 <button v-if="showLogs" type="button" class="mini-btn" :disabled="processing" @click="$emit('service-logs', row.service)">
                                     {{ $t("serviceLogs") }}
                                 </button>
-                                <ContainerActions
-                                    :status="row.status"
-                                    :service-count="serviceCount"
-                                    :processing="processing"
-                                    :bash-to="bashLink(row.service)"
-                                    :service-actions="serviceActions"
-                                    @start="$emit('start-service', row.service)"
-                                    @restart="$emit('restart-service', row.service)"
-                                    @stop="$emit('stop-service', row.service)"
-                                />
+                                <ContainerActions :status="row.status" :bash-to="bashLink(row.service)" />
                             </div>
                             <span v-else class="cell-muted">—</span>
                         </td>
@@ -96,20 +105,20 @@
                     <button v-if="row.first && showLogs" type="button" class="mini-btn ms-auto" :disabled="processing" @click="$emit('service-logs', row.service)">
                         {{ $t("serviceLogs") }}
                     </button>
-                    <ContainerActions
-                        v-if="row.first"
+                    <ServiceControls
+                        v-if="row.first && serviceActions"
+                        :class="{ 'ms-auto': !showLogs }"
                         :status="row.status"
-                        :service-count="serviceCount"
                         :processing="processing"
-                        :bash-to="bashLink(row.service)"
-                        :service-actions="serviceActions"
-                        @start="$emit('start-service', row.service)"
-                        @restart="$emit('restart-service', row.service)"
-                        @stop="$emit('stop-service', row.service)"
+                        @start="askServiceAction('start', row.service)"
+                        @stop="askServiceAction('stop', row.service)"
+                        @restart="askServiceAction('restart', row.service)"
                     />
+                    <ContainerActions v-if="row.first" :status="row.status" :bash-to="bashLink(row.service)" />
                 </div>
                 <div class="mcard-img cell-muted">{{ imageOf(row.service) }}</div>
                 <div class="mcard-grid">
+                    <span class="k">{{ $t("restartPolicy") }}</span><span><span class="restart-policy" :title="restartPolicyTip(row.restart)">{{ row.restart }}</span></span>
                     <span class="k">{{ $t("uptime") }}</span><span class="mono">{{ row.uptime ?? "—" }}</span>
                     <span class="k">{{ $t("ip") }}</span><span class="mono">{{ row.ip || "—" }}</span>
                     <span class="k">{{ $tc("port", 2) }}</span><span class="mono">
@@ -127,13 +136,27 @@
                 </div>
             </div>
         </div>
+
+        <Confirm
+            ref="confirmServiceAction"
+            :btn-style="pendingAction.type === 'stop' ? 'btn-danger' : 'btn-primary'"
+            :title="pendingAction.title"
+            :yes-text="pendingAction.yesText"
+            :no-text="$t('cancel')"
+            @yes="runServiceAction"
+        >
+            <p>{{ pendingAction.message }}</p>
+            <p v-if="pendingAction.count > 1" class="mb-0">{{ $t("serviceActionReplicas", [ pendingAction.count ]) }}</p>
+        </Confirm>
     </div>
 </template>
 
 <script>
 import { parseDockerPort } from "../../../common/util-common";
 import { formatPorts, formatUptime, isWebUrl } from "../util-frontend";
+import Confirm from "./Confirm.vue";
 import ContainerActions from "./ContainerActions.vue";
+import ServiceControls from "./ServiceControls.vue";
 
 /**
  * The containers of a stack in view mode: a dense table, or stacked
@@ -142,7 +165,9 @@ import ContainerActions from "./ContainerActions.vue";
  */
 export default {
     components: {
+        Confirm,
         ContainerActions,
+        ServiceControls,
     },
     props: {
         /** The services of the compose file */
@@ -200,13 +225,18 @@ export default {
             // cards instead. Only one of the two renders at a time.
             wideLayout: true,
             wideLayoutQuery: null,
+            // The start, stop, or restart that waits for the user to confirm
+            pendingAction: {
+                type: "",
+                service: "",
+                count: 0,
+                title: "",
+                message: "",
+                yesText: "",
+            },
         };
     },
     computed: {
-        serviceCount() {
-            return Object.keys(this.services ?? {}).length;
-        },
-
         /**
          * One row per container instance of every service, joined with the
          * docker stats when the container is running. Services that have no
@@ -216,6 +246,7 @@ export default {
         containerRows() {
             const rows = [];
             for (const service of Object.keys(this.services ?? {})) {
+                const restart = this.restartPolicyOf(service);
                 const instances = this.serviceStatusList[service];
                 if (Array.isArray(instances) && instances.length > 0) {
                     for (const [ i, instance ] of instances.entries()) {
@@ -230,6 +261,7 @@ export default {
                             instanceName: instance.name,
                             showInstanceName: instances.length > 1,
                             status: instance.status ?? "N/A",
+                            restart,
                             color: this.rowColor(instance.status),
                             uptime: formatUptime(instance.uptime),
                             ip: instance.ip ?? "",
@@ -249,6 +281,7 @@ export default {
                         instanceName: "",
                         showInstanceName: false,
                         status: "N/A",
+                        restart,
                         color: "secondary",
                         uptime: null,
                         ip: "",
@@ -281,6 +314,84 @@ export default {
          */
         onWideLayoutChange(e) {
             this.wideLayout = e.matches;
+        },
+
+        /**
+         * The restart policy of a service in the compose file. Docker uses
+         * "no" when the file sets none.
+         * @param {string} service service name
+         * @returns {string} for example "unless-stopped"
+         */
+        restartPolicyOf(service) {
+            const value = this.envsubstServices?.[service]?.restart ?? this.services?.[service]?.restart;
+            // YAML 1.1 reads an unquoted no as false
+            if (value === undefined || value === null || value === false || value === "") {
+                return "no";
+            }
+            return String(value);
+        },
+
+        /**
+         * What a restart policy does when the server reboots or Docker restarts.
+         * @param {string} policy the restart policy
+         * @returns {string} the tooltip text
+         */
+        restartPolicyTip(policy) {
+            if (policy === "no") {
+                return this.$t("restartPolicyTipNo");
+            }
+            if (policy === "always") {
+                return this.$t("restartPolicyTipAlways");
+            }
+            if (policy === "unless-stopped") {
+                return this.$t("restartPolicyTipUnlessStopped");
+            }
+            if (policy.startsWith("on-failure")) {
+                return this.$t("restartPolicyTipOnFailure");
+            }
+            return "";
+        },
+
+        /**
+         * Open the confirm dialog for a start, stop, or restart of a service.
+         * @param {string} type start, stop, or restart
+         * @param {string} service service name
+         * @returns {void}
+         */
+        askServiceAction(type, service) {
+            const instances = this.serviceStatusList[service];
+            const yesKeys = {
+                start: "startStack",
+                stop: "stopStack",
+                restart: "restartStack",
+            };
+            const keys = {
+                start: [ "serviceActionStartTitle", "serviceActionStartMsg" ],
+                stop: [ "serviceActionStopTitle", "serviceActionStopMsg" ],
+                restart: [ "serviceActionRestartTitle", "serviceActionRestartMsg" ],
+            };
+            this.pendingAction = {
+                type,
+                service,
+                count: Array.isArray(instances) ? instances.length : 0,
+                title: this.$t(keys[type][0], [ service ]),
+                message: this.$t(keys[type][1], [ service ]),
+                yesText: this.$t(yesKeys[type]),
+            };
+            this.$refs.confirmServiceAction.show();
+        },
+
+        /**
+         * Send the confirmed action to the page, which runs it.
+         * @returns {void}
+         */
+        runServiceAction() {
+            // Another action can start while the dialog is open
+            if (this.processing) {
+                return;
+            }
+            const { type, service } = this.pendingAction;
+            this.$emit(`${type}-service`, service);
         },
 
         /**
@@ -428,6 +539,18 @@ export default {
     color: var(--bs-secondary-color);
 }
 
+// The restart policy explains itself in a tooltip
+.restart-policy {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-underline-offset: 2px;
+}
+
+.c-state .cell-sub {
+    margin-top: 0.2rem;
+    line-height: 1.2;
+}
+
 // A very long service name must not widen the nowrap column past the panel;
 // the full name is in the cell tooltip.
 .svc-name {
@@ -483,6 +606,8 @@ export default {
 
     // Cells that must never wrap
     .c-svc,
+    .c-state,
+    .c-ctl,
     .c-up,
     .c-addr,
     .c-act {
