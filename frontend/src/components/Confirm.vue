@@ -12,7 +12,7 @@
                     <slot />
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn" :class="btnStyle" :disabled="busy" @click="yes">
+                    <button type="button" class="btn" :class="btnStyle" :disabled="busy || yesDisabled" @click="yes">
                         {{ yesText }}
                     </button>
                     <button v-if="altText" type="button" class="btn" :class="altStyle" :disabled="busy" @click="alt">
@@ -91,6 +91,11 @@ export default {
         },
         /** Disable all buttons, for example while an action runs */
         busy: {
+            type: Boolean,
+            default: false,
+        },
+        /** Disable only the yes button, for example until the user types a name */
+        yesDisabled: {
             type: Boolean,
             default: false,
         },

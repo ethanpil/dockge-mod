@@ -49,7 +49,7 @@
                     @backups="openBackups"
                     @down="downStack"
                     @discard="askDiscard"
-                    @delete="$refs.confirmDeleteStack.show()"
+                    @delete="deleteConfirmName = ''; $refs.confirmDeleteStack.show()"
                 />
             </div>
 
@@ -410,8 +410,38 @@
             </div>
 
             <!-- Delete Dialog -->
-            <Confirm ref="confirmDeleteStack" btn-style="btn-danger" :yes-text="$t('deleteStack')" :no-text="$t('cancel')" @yes="deleteDialog">
-                {{ $t("deleteStackMsg") }}
+            <Confirm
+                ref="confirmDeleteStack"
+                btn-style="btn-danger"
+                :title="$t('deleteStackTitle', [ stack.name ])"
+                :yes-text="$t('deleteStackYes')"
+                :no-text="$t('cancel')"
+                :yes-disabled="deleteConfirmName !== stack.name"
+                @yes="deleteDialog"
+            >
+                <div class="alert alert-danger">
+                    <strong>{{ $t("deleteStackMsg") }}</strong>
+                </div>
+                <p class="mb-1">{{ $t("deleteStackDeletes") }}</p>
+                <ul>
+                    <li>{{ $t("deleteStackFolder") }}</li>
+                    <li>{{ $t("deleteStackData") }}</li>
+                    <li>{{ $t("deleteStackHistory") }}</li>
+                    <li>{{ $t("deleteStackContainers") }}</li>
+                </ul>
+                <p>{{ $t("deleteStackKeeps") }}</p>
+                <label for="delete-confirm-name" class="form-label">
+                    {{ $t("deleteStackTypeName", [ stack.name ]) }}
+                </label>
+                <input
+                    id="delete-confirm-name"
+                    v-model="deleteConfirmName"
+                    type="text"
+                    class="form-control"
+                    autocomplete="off"
+                    spellcheck="false"
+                    @keydown.enter.prevent
+                />
             </Confirm>
 
             <!-- Pull & Redeploy Dialog -->
@@ -608,6 +638,8 @@ export default {
 
     data() {
         return {
+            // What the user typed in the delete dialog. Delete needs the stack name.
+            deleteConfirmName: "",
             // True once a status answer shows the upstream master format,
             // whose agents have the service actions
             statusHasServiceActions: false,
