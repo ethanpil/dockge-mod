@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+### Added
+
+- Start, stop, and restart buttons for each service in the container table. Each asks you to confirm. They replace the actions menu that only stacks with more than one service had. ([ed8ff70])
+- The container table shows each service's restart policy under its state, with a tooltip that says what happens after a reboot. ([ed8ff70])
+
 ### Changed
 
 - The delete dialog of a stack says that it deletes the stack folder and the data in it, and lists what is kept. You type the stack name to confirm. ([ede450f])
@@ -207,6 +212,7 @@ First release. Differences from Dockge:
 [391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
 [97aa1a8]: https://github.com/ethanpil/dockge-mod/commit/97aa1a8
 [987c4fc]: https://github.com/ethanpil/dockge-mod/commit/987c4fc
+[ed8ff70]: https://github.com/ethanpil/dockge-mod/commit/ed8ff70
 [ede450f]: https://github.com/ethanpil/dockge-mod/commit/ede450f
 [0b4b3bc]: https://github.com/ethanpil/dockge-mod/commit/0b4b3bc
 [cd459e7]: https://github.com/ethanpil/dockge-mod/commit/cd459e7
