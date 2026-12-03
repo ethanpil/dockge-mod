@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+## [1.5.0-mod-2026-12-03] - 2026-12-03
+
 ### Added
 
 - Start, stop, and restart buttons for each service in the container table. Each asks you to confirm. They replace the actions menu that only stacks with more than one service had. ([ed8ff70])
@@ -179,7 +181,8 @@ First release. Differences from Dockge:
 
 - The check for a new Dockge version on GitHub.
 
-[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-12-02...HEAD
+[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-12-03...HEAD
+[1.5.0-mod-2026-12-03]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-03
 [1.5.0-mod-2026-12-02]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-02
 [1.5.0-mod-2026-12-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-01
 [1.5.0-mod-2026-10-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-10-01
