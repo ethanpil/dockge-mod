@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+### Changed
+
+- The delete dialog of a stack says that it deletes the stack folder and the data in it, and lists what is kept. You type the stack name to confirm. ([9e0eb07])
+
 ## [1.5.0-mod-2026-12-02] - 2026-12-02
 
 ### Added
@@ -203,5 +207,6 @@ First release. Differences from Dockge:
 [391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
 [97aa1a8]: https://github.com/ethanpil/dockge-mod/commit/97aa1a8
 [987c4fc]: https://github.com/ethanpil/dockge-mod/commit/987c4fc
+[9e0eb07]: https://github.com/ethanpil/dockge-mod/commit/9e0eb07
 [0b4b3bc]: https://github.com/ethanpil/dockge-mod/commit/0b4b3bc
 [cd459e7]: https://github.com/ethanpil/dockge-mod/commit/cd459e7
