@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 ## [Unreleased]
 
+## [1.5.0-mod-2026-12-31] - 2026-12-31
+
 ### Fixed
 
 - The Console page sends every key to the shell. The arrow keys recall earlier commands, and Tab, Ctrl+R, and full-screen programs work. ([eaec56f], [ab4768d])
@@ -187,7 +189,8 @@ First release. Differences from Dockge:
 
 - The check for a new Dockge version on GitHub.
 
-[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-12-03...HEAD
+[Unreleased]: https://github.com/ethanpil/dockge-mod/compare/1.5.0-mod-2026-12-31...HEAD
+[1.5.0-mod-2026-12-31]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-31
 [1.5.0-mod-2026-12-03]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-03
 [1.5.0-mod-2026-12-02]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-02
 [1.5.0-mod-2026-12-01]: https://github.com/ethanpil/dockge-mod/releases/tag/1.5.0-mod-2026-12-01
