@@ -34,6 +34,8 @@ import { TERMINAL_COLS, TERMINAL_ROWS } from "../../../common/util-common";
 const PASTE_START = "\u001B[200~";
 const PASTE_END = "\u001B[201~";
 
+const FONT_SIZE = 14;
+
 export default {
     /**
      * @type {Terminal}
@@ -154,8 +156,8 @@ export default {
         }
 
         this.terminal = new Terminal({
-            fontSize: 14,
-            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: FONT_SIZE,
+            fontFamily: "monospace",
             cursorBlink,
             cols: this.cols,
             rows: this.rows,
@@ -195,9 +197,12 @@ export default {
 
         // Fit the terminal width to the div container size after terminal is created.
         this.updateTerminalSize();
+
+        this.useWebFont();
     },
 
     unmounted() {
+        this.gone = true;
         clearTimeout(this.rejoinTimer);
         this.boxObserver?.disconnect();
         this.$root.unbindTerminal(this.name);
@@ -208,6 +213,27 @@ export default {
     },
 
     methods: {
+        /**
+         * Change to the web font when it is loaded. xterm keeps the width of
+         * each character that it measures. If it measures before the font
+         * arrives, it mixes the widths of two fonts, and columns do not line
+         * up. A new font family makes it measure again.
+         * @returns {Promise<void>}
+         */
+        async useWebFont() {
+            try {
+                await document.fonts.load(`${FONT_SIZE}px 'JetBrains Mono'`);
+            } catch (error) {
+                console.error("Failed to load the terminal font:", error);
+                return;
+            }
+            if (this.gone) {
+                return;
+            }
+            this.terminal.options.fontFamily = "'JetBrains Mono', monospace";
+            this.updateTerminalSize();
+        },
+
         /**
          * Bind the output, and make or join the terminal on the server.
          * @returns {void}
