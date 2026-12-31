@@ -174,7 +174,8 @@ export default {
 
         // Ctrl+V reaches the hidden textarea of xterm as a paste event. The
         // component reads keys with onKey, which a paste does not raise.
-        this.$refs.terminal.addEventListener("paste", this.handleNativePaste);
+        // Capture: xterm stops the event before it bubbles up to this box.
+        this.$refs.terminal.addEventListener("paste", this.handleNativePaste, true);
 
         // Add selection handler for copy to clipboard
         this.terminal.onSelectionChange(() => {
@@ -202,7 +203,7 @@ export default {
         this.$root.unbindTerminal(this.name);
         this.terminal.dispose();
         this.$refs.terminal?.removeEventListener("contextmenu", this.handleContextMenu);
-        this.$refs.terminal?.removeEventListener("paste", this.handleNativePaste);
+        this.$refs.terminal?.removeEventListener("paste", this.handleNativePaste, true);
         this.closeMenu();
     },
 
