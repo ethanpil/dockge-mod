@@ -36,6 +36,8 @@ export class Terminal {
     protected args : string | string[];
     protected cwd : string;
     protected env? : NodeJS.ProcessEnv;
+    // The TERM variable of the process. Without it, TERM is the terminal name.
+    protected termType? : string;
     // Run as another user, with only env instead of the server environment
     protected user? : { uid : number, gid : number };
     protected callback? : (exitCode : number) => void;
@@ -140,7 +142,7 @@ export class Terminal {
 
         try {
             this._ptyProcess = pty.spawn(this.file, this.args, {
-                name: this.name,
+                name: this.termType ?? this.name,
                 cwd: this.cwd,
                 // Merge extra variables into the server environment. Without
                 // them, the child inherits the server environment as before.
@@ -496,6 +498,9 @@ export class MainTerminal extends InteractiveTerminal {
             shell = "bash";
         }
         super(server, name, shell, [], server.stacksDir);
+        // Bash needs a type it knows for bracketed paste, and less, nano, and
+        // top do not start without one
+        this.termType = "xterm-256color";
     }
 
     public write(input : string) {
