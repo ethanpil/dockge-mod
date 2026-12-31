@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Eac
 
 - The Console page sends every key to the shell. The arrow keys recall earlier commands, and Tab, Ctrl+R, and full-screen programs work. ([eaec56f], [ab4768d])
 - Shift+Insert and the paste command of the browser work in a terminal. A paste of more than one line waits for Enter when the shell supports it. ([eaec56f], [fc205f5])
+- Columns line up in the terminals. ([0da215f])
 
 ## [1.5.0-mod-2026-12-03] - 2026-12-03
 
@@ -220,6 +221,7 @@ First release. Differences from Dockge:
 [391b4c6]: https://github.com/ethanpil/dockge-mod/commit/391b4c6
 [97aa1a8]: https://github.com/ethanpil/dockge-mod/commit/97aa1a8
 [987c4fc]: https://github.com/ethanpil/dockge-mod/commit/987c4fc
+[0da215f]: https://github.com/ethanpil/dockge-mod/commit/0da215f
 [fc205f5]: https://github.com/ethanpil/dockge-mod/commit/fc205f5
 [ab4768d]: https://github.com/ethanpil/dockge-mod/commit/ab4768d
 [eaec56f]: https://github.com/ethanpil/dockge-mod/commit/eaec56f
